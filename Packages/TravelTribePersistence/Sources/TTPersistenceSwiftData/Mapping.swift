@@ -1,0 +1,171 @@
+import Foundation
+import TTDomain
+import TTFoundation
+
+/// Translates between domain value types and their stored `@Model` form.
+///
+/// Each entity stores the whole domain object as Codable-encoded `Data`, so mapping is a
+/// symmetric encode/decode plus copying out the few columns the store filters on. Keeping
+/// it this mechanical is deliberate: this layer cannot be unit-tested without the SDK, so
+/// the less logic it contains, the less can be wrong in the untestable place.
+enum Mapping {
+    private static let encoder = JSONEncoder()
+    private static let decoder = JSONDecoder()
+
+    enum MappingError: Error, Sendable {
+        case encodingFailed
+        case decodingFailed
+    }
+
+    // MARK: Trip
+
+    static func entity(from trip: Trip) throws -> TripEntity {
+        TripEntity(
+            tripID: trip.id.uuidString,
+            name: trip.name,
+            startDay: trip.dateRange.start.daysSinceEpoch,
+            isArchived: trip.isArchived,
+            isDeleted: trip.metadata.isDeleted,
+            lamport: Int(trip.metadata.lamport),
+            payload: try encoder.encode(trip)
+        )
+    }
+
+    static func trip(from entity: TripEntity) throws -> Trip {
+        try decoder.decode(Trip.self, from: entity.payload)
+    }
+
+    static func apply(_ trip: Trip, to entity: TripEntity) throws {
+        entity.name = trip.name
+        entity.startDay = trip.dateRange.start.daysSinceEpoch
+        entity.isArchived = trip.isArchived
+        entity.isDeleted = trip.metadata.isDeleted
+        entity.lamport = Int(trip.metadata.lamport)
+        entity.payload = try encoder.encode(trip)
+    }
+
+    // MARK: Expense
+
+    static func entity(from expense: Expense) throws -> ExpenseEntity {
+        ExpenseEntity(
+            expenseID: expense.id.uuidString,
+            tripID: expense.tripID.uuidString,
+            isDeleted: expense.metadata.isDeleted,
+            lamport: Int(expense.metadata.lamport),
+            payload: try encoder.encode(expense)
+        )
+    }
+
+    static func expense(from entity: ExpenseEntity) throws -> Expense {
+        try decoder.decode(Expense.self, from: entity.payload)
+    }
+
+    static func apply(_ expense: Expense, to entity: ExpenseEntity) throws {
+        entity.isDeleted = expense.metadata.isDeleted
+        entity.lamport = Int(expense.metadata.lamport)
+        entity.payload = try encoder.encode(expense)
+    }
+
+    // MARK: Settlement
+
+    static func entity(from settlement: Settlement) throws -> SettlementEntity {
+        SettlementEntity(
+            settlementID: settlement.id.uuidString,
+            tripID: settlement.tripID.uuidString,
+            isDeleted: settlement.metadata.isDeleted,
+            lamport: Int(settlement.metadata.lamport),
+            payload: try encoder.encode(settlement)
+        )
+    }
+
+    static func settlement(from entity: SettlementEntity) throws -> Settlement {
+        try decoder.decode(Settlement.self, from: entity.payload)
+    }
+
+    static func apply(_ settlement: Settlement, to entity: SettlementEntity) throws {
+        entity.isDeleted = settlement.metadata.isDeleted
+        entity.lamport = Int(settlement.metadata.lamport)
+        entity.payload = try encoder.encode(settlement)
+    }
+
+    // MARK: Membership
+
+    static func entity(from membership: Membership) throws -> MembershipEntity {
+        MembershipEntity(
+            membershipID: membership.id.uuidString,
+            tripID: membership.tripID.uuidString,
+            isDeleted: membership.metadata.isDeleted,
+            lamport: Int(membership.metadata.lamport),
+            payload: try encoder.encode(membership)
+        )
+    }
+
+    static func membership(from entity: MembershipEntity) throws -> Membership {
+        try decoder.decode(Membership.self, from: entity.payload)
+    }
+
+    static func apply(_ membership: Membership, to entity: MembershipEntity) throws {
+        entity.isDeleted = membership.metadata.isDeleted
+        entity.lamport = Int(membership.metadata.lamport)
+        entity.payload = try encoder.encode(membership)
+    }
+
+    // MARK: Itinerary item
+
+    static func entity(from item: ItineraryItem) throws -> ItineraryItemEntity {
+        ItineraryItemEntity(
+            itemID: item.id.uuidString,
+            tripID: item.tripID.uuidString,
+            isDeleted: item.metadata.isDeleted,
+            lamport: Int(item.metadata.lamport),
+            payload: try encoder.encode(item)
+        )
+    }
+
+    static func item(from entity: ItineraryItemEntity) throws -> ItineraryItem {
+        try decoder.decode(ItineraryItem.self, from: entity.payload)
+    }
+
+    static func apply(_ item: ItineraryItem, to entity: ItineraryItemEntity) throws {
+        entity.isDeleted = item.metadata.isDeleted
+        entity.lamport = Int(item.metadata.lamport)
+        entity.payload = try encoder.encode(item)
+    }
+
+    // MARK: Suggestion & Vote
+
+    static func entity(from suggestion: Suggestion) throws -> SuggestionEntity {
+        SuggestionEntity(
+            suggestionID: suggestion.id.uuidString,
+            tripID: suggestion.tripID.uuidString,
+            isDeleted: suggestion.metadata.isDeleted,
+            lamport: Int(suggestion.metadata.lamport),
+            payload: try encoder.encode(suggestion)
+        )
+    }
+
+    static func suggestion(from entity: SuggestionEntity) throws -> Suggestion {
+        try decoder.decode(Suggestion.self, from: entity.payload)
+    }
+
+    static func apply(_ suggestion: Suggestion, to entity: SuggestionEntity) throws {
+        entity.isDeleted = suggestion.metadata.isDeleted
+        entity.lamport = Int(suggestion.metadata.lamport)
+        entity.payload = try encoder.encode(suggestion)
+    }
+
+    static func entity(from vote: Vote) throws -> VoteEntity {
+        VoteEntity(
+            voteID: vote.id.uuidString,
+            tripID: "",  // votes are keyed by suggestion; trip filled in by the repo
+            suggestionID: vote.suggestionID.uuidString,
+            isDeleted: vote.metadata.isDeleted,
+            lamport: Int(vote.metadata.lamport),
+            payload: try encoder.encode(vote)
+        )
+    }
+
+    static func vote(from entity: VoteEntity) throws -> Vote {
+        try decoder.decode(Vote.self, from: entity.payload)
+    }
+}

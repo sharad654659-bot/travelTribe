@@ -1,0 +1,196 @@
+import Foundation
+import TTDomain
+import TTFoundation
+import TTRepositoryInterfaces
+
+/// A broadcast hub for `AsyncStream` observers.
+///
+/// Extracted so every fake repository shares one correct implementation of "remember each
+/// continuation, replay the latest value to new subscribers, and fan out on change".
+final class StreamHub<Value: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuations: [UUID: AsyncStream<Value>.Continuation] = [:]
+    private var latest: Value?
+
+    func stream(initial: Value) -> AsyncStream<Value> {
+        AsyncStream { continuation in
+            let id = UUID()
+            lock.withLock {
+                continuations[id] = continuation
+                continuation.yield(latest ?? initial)
+            }
+            continuation.onTermination = { [weak self] _ in
+                self?.lock.withLock { _ = self?.continuations.removeValue(forKey: id) }
+            }
+        }
+    }
+
+    func broadcast(_ value: Value) {
+        lock.withLock {
+            latest = value
+            for continuation in continuations.values { continuation.yield(value) }
+        }
+    }
+}
+
+/// In-memory `TripRepository`, backed by an actor for data-race safety.
+///
+/// This is not just a test double — it is the reference implementation the generic
+/// `RepositoryContractTests` runs against, so the SwiftData version can be validated
+/// against identical expectations. Merge-on-upsert mirrors what a real synced store must
+/// do when the same record arrives twice.
+public actor InMemoryTripRepository: TripRepository {
+    private var storage: [TripID: Trip] = [:]
+    private let hub = StreamHub<[Trip]>()
+
+    public init(_ seed: [Trip] = []) {
+        for trip in seed { storage[trip.id] = trip }
+    }
+
+    public func trip(id: TripID) throws(RepositoryError) -> Trip? {
+        guard let trip = storage[id], !trip.metadata.isDeleted else { return nil }
+        return trip
+    }
+
+    public func trips(matching query: TripQuery) throws(RepositoryError) -> [Trip] {
+        applyQuery(query)
+    }
+
+    public func upsert(_ trip: Trip) throws(RepositoryError) {
+        // Merge rather than overwrite, so a late-arriving stale copy cannot clobber a
+        // newer one — the same rule a real sync backend must follow.
+        if let existing = storage[trip.id] {
+            storage[trip.id] = Trip.merge(existing, trip)
+        } else {
+            storage[trip.id] = trip
+        }
+        broadcast()
+    }
+
+    public func softDelete(id: TripID, by author: TravelerID, at instant: Date) throws(RepositoryError) {
+        guard var trip = storage[id] else { throw .notFound }
+        trip.metadata.markDeleted(by: author, at: instant)
+        storage[id] = trip
+        broadcast()
+    }
+
+    public nonisolated func observeTrips(matching query: TripQuery) -> AsyncStream<[Trip]> {
+        hub.stream(initial: [])
+    }
+
+    private func applyQuery(_ query: TripQuery) -> [Trip] {
+        var result = storage.values.filter { !$0.metadata.isDeleted }
+        if !query.includeArchived {
+            result = result.filter { !$0.isArchived }
+        }
+        switch query.sort {
+        case .startDateAscending:
+            result.sort { $0.dateRange.start < $1.dateRange.start }
+        case .startDateDescending:
+            result.sort { $0.dateRange.start > $1.dateRange.start }
+        case .nameAscending:
+            result.sort { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }
+        }
+        return result
+    }
+
+    private func broadcast() {
+        hub.broadcast(applyQuery(TripQuery(includeArchived: true)))
+    }
+}
+
+/// In-memory `ExpenseRepository`.
+public actor InMemoryExpenseRepository: ExpenseRepository {
+    private var expensesByTrip: [TripID: [ExpenseID: Expense]] = [:]
+    private var settlementsByTrip: [TripID: [SettlementID: Settlement]] = [:]
+    private let hub = StreamHub<TripLedger>()
+    private let observedTrip: TripID?
+
+    /// - Parameter observing: the trip whose ledger stream this instance broadcasts. A
+    ///   ledger stream is inherently per-trip, so the observed trip is fixed at creation.
+    public init(observing: TripID? = nil) {
+        observedTrip = observing
+    }
+
+    public func expenses(tripID: TripID) throws(RepositoryError) -> [Expense] {
+        (expensesByTrip[tripID]?.values ?? [:].values)
+            .filter { !$0.metadata.isDeleted }
+            .sorted { $0.id < $1.id }
+    }
+
+    public func settlements(tripID: TripID) throws(RepositoryError) -> [Settlement] {
+        (settlementsByTrip[tripID]?.values ?? [:].values)
+            .filter { !$0.metadata.isDeleted }
+            .sorted { $0.id < $1.id }
+    }
+
+    public func upsert(_ expense: Expense) throws(RepositoryError) {
+        if let existing = expensesByTrip[expense.tripID]?[expense.id] {
+            expensesByTrip[expense.tripID]?[expense.id] = Expense.merge(existing, expense)
+        } else {
+            expensesByTrip[expense.tripID, default: [:]][expense.id] = expense
+        }
+        broadcast(expense.tripID)
+    }
+
+    public func upsert(_ settlement: Settlement) throws(RepositoryError) {
+        if let existing = settlementsByTrip[settlement.tripID]?[settlement.id] {
+            settlementsByTrip[settlement.tripID]?[settlement.id] = Settlement.merge(existing, settlement)
+        } else {
+            settlementsByTrip[settlement.tripID, default: [:]][settlement.id] = settlement
+        }
+        broadcast(settlement.tripID)
+    }
+
+    public func softDeleteExpense(
+        id: ExpenseID, by author: TravelerID, at instant: Date
+    ) throws(RepositoryError) {
+        for tripID in expensesByTrip.keys {
+            if var expense = expensesByTrip[tripID]?[id] {
+                expense.metadata.markDeleted(by: author, at: instant)
+                expensesByTrip[tripID]?[id] = expense
+                broadcast(tripID)
+                return
+            }
+        }
+        throw .notFound
+    }
+
+    public nonisolated func observeLedger(tripID: TripID) -> AsyncStream<TripLedger> {
+        hub.stream(initial: TripLedger(tripID: tripID, expenses: [], settlements: []))
+    }
+
+    private func broadcast(_ tripID: TripID) {
+        guard observedTrip == nil || observedTrip == tripID else { return }
+        let ledger = TripLedger(
+            tripID: tripID,
+            expenses: (expensesByTrip[tripID]?.values ?? [:].values)
+                .filter { !$0.metadata.isDeleted }.sorted { $0.id < $1.id },
+            settlements: (settlementsByTrip[tripID]?.values ?? [:].values)
+                .filter { !$0.metadata.isDeleted }.sorted { $0.id < $1.id }
+        )
+        hub.broadcast(ledger)
+    }
+}
+
+/// In-memory `MutationOutbox`.
+public actor InMemoryMutationOutbox: MutationOutbox {
+    private var queue: [Mutation] = []
+
+    public init() {}
+
+    public func enqueue(_ mutation: Mutation) throws(RepositoryError) {
+        queue.append(mutation)
+    }
+
+    public func pending(limit: Int) throws(RepositoryError) -> [Mutation] {
+        Array(queue.sorted { $0.lamport < $1.lamport }.prefix(limit))
+    }
+
+    public func acknowledge(_ ids: [MutationID]) throws(RepositoryError) {
+        let toRemove = Set(ids)
+        queue.removeAll { toRemove.contains($0.id) }
+    }
+
+    public func pendingCount() throws(RepositoryError) -> Int { queue.count }
+}
