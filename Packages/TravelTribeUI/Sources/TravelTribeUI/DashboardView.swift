@@ -1,4 +1,5 @@
 import SwiftUI
+import TTApplication
 import TTDesignSystem
 import TTDomain
 import TTFoundation
@@ -9,23 +10,33 @@ import TTRepositoryInterfaces
 /// travel tribe, so the trip's status is legible at a glance.
 struct DashboardView: View {
     @Environment(AppEnvironment.self) private var environment
+    @Environment(TribeModel.self) private var tribe
     let tripID: TripID
     let tripName: String
 
     @State private var upcoming: [ItineraryItem] = []
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(spacing: TTTheme.Spacing.lg) {
-                    heroCard
-                    tribeCard
-                    if !upcoming.isEmpty { upcomingCard }
-                }
-                .padding(TTTheme.Spacing.md)
+        // Lives inside the trip's TabView / shared navigation stack — no inner stack.
+        ScrollView {
+            VStack(spacing: TTTheme.Spacing.lg) {
+                heroCard
+                tribeCard
+                if !upcoming.isEmpty { upcomingCard }
             }
-            .navigationTitle("Today")
-            .background(Color(.systemGroupedBackground))
+            .padding(TTTheme.Spacing.md)
+        }
+        .navigationTitle("Today")
+        .background(Color(.systemGroupedBackground))
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                NavigationLink {
+                    MembersView(tripID: tripID)
+                } label: {
+                    Image(systemName: "person.2")
+                }
+                .accessibilityLabel("Manage tribe")
+            }
         }
         .task {
             for await items in environment.itineraryRepository.observeItems(tripID: tripID) {
@@ -52,25 +63,33 @@ struct DashboardView: View {
     }
 
     private var tribeCard: some View {
-        TTCard {
-            VStack(alignment: .leading, spacing: TTTheme.Spacing.sm) {
-                Text("Your travel tribe").font(.headline)
-                HStack(spacing: TTTheme.Spacing.md) {
-                    ForEach(SampleRoster.members(currentUser: environment.currentUser.id), id: \.self) { member in
-                        VStack {
-                            TTAvatar(
-                                emoji: SampleRoster.emoji(for: member, currentUser: environment.currentUser.id),
-                                initials: SampleRoster.initials(for: member, currentUser: environment.currentUser.id),
-                                size: 52
-                            )
-                            Text(SampleRoster.name(for: member, currentUser: environment.currentUser.id))
-                                .font(.caption)
+        NavigationLink {
+            MembersView(tripID: tripID)
+        } label: {
+            TTCard {
+                VStack(alignment: .leading, spacing: TTTheme.Spacing.sm) {
+                    HStack {
+                        Text("Your travel tribe").font(.headline)
+                        Spacer()
+                        Image(systemName: "chevron.right").font(.caption).foregroundStyle(.secondary)
+                    }
+                    HStack(spacing: TTTheme.Spacing.md) {
+                        ForEach(tribe.members) { member in
+                            VStack {
+                                TTAvatar(emoji: member.emoji, initials: member.initials, size: 52)
+                                Text(member.name).font(.caption)
+                            }
+                        }
+                        if tribe.members.isEmpty {
+                            Text("Tap to add your first traveler")
+                                .font(.caption).foregroundStyle(.secondary)
                         }
                     }
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .buttonStyle(.plain)
     }
 
     private var upcomingCard: some View {

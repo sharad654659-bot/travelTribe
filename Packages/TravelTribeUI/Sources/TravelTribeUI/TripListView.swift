@@ -9,6 +9,10 @@ struct TripListView: View {
     @Environment(AppEnvironment.self) private var environment
     @State private var model: TripListModel?
     @State private var showingCreate = false
+    /// The trip opened full-screen. A trip's detail is its own TabView with per-tab
+    /// navigation, so it is presented as a cover rather than pushed — that keeps each
+    /// tab's toolbar (the "+" buttons) working instead of being swallowed by an outer stack.
+    @State private var openedTrip: TripSummary?
 
     var body: some View {
         NavigationStack {
@@ -36,6 +40,10 @@ struct TripListView: View {
                 }
             }
         }
+        .fullScreenCover(item: $openedTrip) { trip in
+            TripDetailView(tripID: trip.id, tripName: trip.name, baseCurrency: trip.baseCurrency)
+                .environment(environment)
+        }
         .task {
             let model = TripListModel(repo: environment.tripRepository, clock: environment.clock)
             self.model = model
@@ -55,8 +63,8 @@ struct TripListView: View {
             ScrollView {
                 LazyVStack(spacing: TTTheme.Spacing.md) {
                     ForEach(model.trips) { trip in
-                        NavigationLink {
-                            TripDetailView(tripID: trip.id, tripName: trip.name, baseCurrency: trip.baseCurrency)
+                        Button {
+                            openedTrip = trip
                         } label: {
                             TripCard(trip: trip)
                         }

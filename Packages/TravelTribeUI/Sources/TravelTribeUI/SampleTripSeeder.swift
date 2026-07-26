@@ -20,11 +20,22 @@ enum SampleTripSeeder {
         tripRepository: any TripRepository,
         itineraryRepository: any ItineraryRepository,
         expenseRepository: any ExpenseRepository,
+        membershipRepository: any MembershipRepository,
         currentUser: Traveler,
         clock: any TTClock
     ) async throws {
         let now = clock.now
-        let trip = SampleData.italyTrip()
+        var trip = SampleData.italyTrip()
+        let tz = trip.homeTimeZoneID
+
+        // Anchor the whole sample to real "today" so the demo always looks current: the
+        // trip departs two days out (a live "2 days to go" countdown) and runs ten days.
+        let today = CalendarDate(instant: now, timeZoneIdentifier: tz)
+            ?? CalendarDate(year: 2027, month: 6, day: 8)!
+        let start = today.adding(days: 2)
+        if let range = CalendarDateRange(start: start, end: start.adding(days: 10)) {
+            trip.dateRange = range
+        }
 
         try await tripRepository.upsert(trip)
 
@@ -35,49 +46,78 @@ enum SampleTripSeeder {
         let ava = SampleData.traveler(4, name: "Ava").id
         let party = [you, mia, leo, ava]
 
-        try await seedItinerary(trip: trip, into: itineraryRepository, author: you, now: now)
-        try await seedExpenses(trip: trip, party: party, payer: you, into: expenseRepository, now: now)
+        // Seed the tribe as real Membership records (you own the trip; friends travel).
+        let roster: [(TravelerID, String, TripRole, TravelRoleLabel, String)] = [
+            (you, "You", .owner, .chiefNavigator, "🧭"),
+            (mia, "Mia", .traveler, .memoryMaker, "📷"),
+            (leo, "Leo", .traveler, .foodHunter, "🍕"),
+            (ava, "Ava", .traveler, .partyStarter, "🎉"),
+        ]
+        for (index, member) in roster.enumerated() {
+            var seed = DeterministicIDs(seed: 50_000 + UInt64(index))
+            let membership = Membership(
+                id: seed.next(),
+                tripID: trip.id,
+                travelerID: member.0,
+                role: member.2,
+                profile: TripProfile(nickname: member.1, favoriteEmoji: member.4, travelRole: member.3),
+                joinedAt: now.addingTimeInterval(TimeInterval(index)),
+                metadata: RecordMetadata.created(by: you, at: now)
+            )
+            try await membershipRepository.upsert(membership)
+        }
+
+        try await seedItinerary(trip: trip, start: start, into: itineraryRepository, author: you, now: now)
+        try await seedExpenses(trip: trip, start: start, party: party, payer: you, into: expenseRepository, now: now)
+    }
+
+    /// A Date at `dayOffset` days after the trip start, at the given local hour/minute.
+    private static func instant(
+        start: CalendarDate, dayOffset: Int, hour: Int, minute: Int, tz: String
+    ) -> Date {
+        let base = start.adding(days: dayOffset).startOfDay(timeZoneIdentifier: tz) ?? Date()
+        return base.addingTimeInterval(TimeInterval(hour * 3_600 + minute * 60))
     }
 
     private static func seedItinerary(
-        trip: Trip, into repo: any ItineraryRepository, author: TravelerID, now: Date
+        trip: Trip, start: CalendarDate, into repo: any ItineraryRepository,
+        author: TravelerID, now: Date
     ) async throws {
         let tz = trip.homeTimeZoneID
-        func day(_ d: Int) -> CalendarDate { CalendarDate(year: 2027, month: 6, day: d)! }
-        func at(_ iso: String) -> Date { FixedClock(iso8601: iso)!.now }
 
-        let ranks = LexoRank.initialRanks(count: 6)
-        let items: [(String, ItineraryKind, CalendarDate, String, PlaceRef?)] = [
+        // (title, kind, dayOffset, hour, minute, place)
+        let items: [(String, ItineraryKind, Int, Int, Int, PlaceRef?)] = [
             ("Flight to Rome", .flight(FlightDetails(airline: "ITA", flightNumber: "AZ601",
-                departureAirport: "JFK", arrivalAirport: "FCO")), day(10), "2027-06-10T08:00:00Z",
+                departureAirport: "JFK", arrivalAirport: "FCO")), 0, 8, 0,
              PlaceRef(name: "Rome Fiumicino", latitude: 41.8003, longitude: 12.2389)),
             ("Hotel Artemide", .lodging(LodgingDetails(propertyName: "Hotel Artemide")),
-             day(10), "2027-06-10T15:00:00Z",
-             PlaceRef(name: "Hotel Artemide", latitude: 41.9038, longitude: 12.4949)),
-            ("Colosseum tour", .attraction, day(11), "2027-06-11T09:30:00Z",
+             0, 15, 0, PlaceRef(name: "Hotel Artemide", latitude: 41.9038, longitude: 12.4949)),
+            ("Colosseum tour", .attraction, 1, 9, 30,
              PlaceRef(name: "Colosseum", latitude: 41.8902, longitude: 12.4922)),
-            ("Lunch at Roscioli", .restaurant, day(11), "2027-06-11T13:00:00Z",
+            ("Lunch at Roscioli", .restaurant, 1, 13, 0,
              PlaceRef(name: "Roscioli", latitude: 41.8946, longitude: 12.4718)),
             ("Train to Florence", .train(TransportDetails(operatorName: "Trenitalia", reference: "FR9520")),
-             day(13), "2027-06-13T10:00:00Z", nil),
-            ("Uffizi Gallery", .attraction, day(14), "2027-06-14T10:00:00Z",
+             3, 10, 0, nil),
+            ("Uffizi Gallery", .attraction, 4, 10, 0,
              PlaceRef(name: "Uffizi", latitude: 43.7677, longitude: 11.2554)),
         ]
 
+        let ranks = LexoRank.initialRanks(count: items.count)
         var built: [ItineraryItem] = []
         for (index, entry) in items.enumerated() {
             var seed = DeterministicIDs(seed: 30_000 + UInt64(index))
+            let startsAt = instant(start: start, dayOffset: entry.2, hour: entry.3, minute: entry.4, tz: tz)
             built.append(
                 ItineraryItem(
                     id: seed.next(),
                     tripID: trip.id,
                     kind: entry.1,
                     title: entry.0,
-                    startsAt: at(entry.3),
-                    endsAt: at(entry.3).addingTimeInterval(5_400),
+                    startsAt: startsAt,
+                    endsAt: startsAt.addingTimeInterval(5_400),
                     timeZoneID: tz,
-                    day: entry.2,
-                    place: entry.4,
+                    day: start.adding(days: entry.2),
+                    place: entry.5,
                     orderKey: ranks[index],
                     metadata: RecordMetadata.created(by: author, at: now)
                 )
@@ -87,11 +127,9 @@ enum SampleTripSeeder {
     }
 
     private static func seedExpenses(
-        trip: Trip, party: [TravelerID], payer: TravelerID,
+        trip: Trip, start: CalendarDate, party: [TravelerID], payer: TravelerID,
         into repo: any ExpenseRepository, now: Date
     ) async throws {
-        func day(_ d: Int) -> CalendarDate { CalendarDate(year: 2027, month: 6, day: d)! }
-
         // A mix: an equal-split hotel in EUR, a meal paid by a friend, and a USD expense to
         // show multi-currency handling.
         let mia = party[1]
@@ -113,7 +151,7 @@ enum SampleTripSeeder {
                 originalAmount: entry.1,
                 paidBy: entry.2,
                 method: .equal(participants: party),
-                incurredOn: day(10 + index),
+                incurredOn: start.adding(days: index),
                 category: entry.3,
                 tripCurrency: trip.baseCurrency,
                 rateToTripCurrency: entry.4,

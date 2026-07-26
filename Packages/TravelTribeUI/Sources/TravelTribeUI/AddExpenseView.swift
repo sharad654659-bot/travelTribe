@@ -9,6 +9,7 @@ import TTFoundation
 /// each person's computed share live, so the user sees the exact division before saving.
 struct AddExpenseView: View {
     @Environment(AppEnvironment.self) private var environment
+    @Environment(TribeModel.self) private var tribe
     @Environment(\.dismiss) private var dismiss
 
     let tripID: TripID
@@ -23,16 +24,12 @@ struct AddExpenseView: View {
     @State private var splitKind: SplitKind = .equal
     @State private var percentages: [TravelerID: Int] = [:]
 
-    private let roster: [TravelerID]
-
     init(tripID: TripID, baseCurrency: Currency, onAdd: @escaping (ExpenseDraft) -> Void) {
         self.tripID = tripID
         self.baseCurrency = baseCurrency
         self.onAdd = onAdd
-        // Default payer/participants are filled in `.task` once the environment is known;
-        // seed with placeholders the initializer can compute without it.
-        let roster: [TravelerID] = []
-        self.roster = roster
+        // Payer/participants are filled in `.task` (configureDefaults) once the tribe is
+        // known; seed with placeholders the initializer can compute without it.
         _payer = State(initialValue: TravelerID.generate())
         _participants = State(initialValue: [])
     }
@@ -64,7 +61,7 @@ struct AddExpenseView: View {
                 Section("Paid by") {
                     Picker("Paid by", selection: $payer) {
                         ForEach(members, id: \.self) { member in
-                            Text(SampleRoster.name(for: member, currentUser: environment.currentUser.id)).tag(member)
+                            Text(tribe.name(for: member)).tag(member)
                         }
                     }
                     .pickerStyle(.menu)
@@ -85,7 +82,7 @@ struct AddExpenseView: View {
                     Section("Preview") {
                         ForEach(preview, id: \.traveler) { share in
                             HStack {
-                                Text(SampleRoster.name(for: share.traveler, currentUser: environment.currentUser.id))
+                                Text(tribe.name(for: share.traveler))
                                 Spacer()
                                 Text(Display.money(share.amount)).foregroundStyle(.secondary)
                             }
@@ -109,7 +106,7 @@ struct AddExpenseView: View {
     }
 
     private var members: [TravelerID] {
-        SampleRoster.members(currentUser: environment.currentUser.id)
+        tribe.memberIDs.isEmpty ? [environment.currentUser.id] : tribe.memberIDs
     }
 
     @ViewBuilder
@@ -122,11 +119,11 @@ struct AddExpenseView: View {
                     if isOn { participants.insert(member) } else { participants.remove(member) }
                 }
             )) {
-                Text(SampleRoster.name(for: member, currentUser: environment.currentUser.id))
+                Text(tribe.name(for: member))
             }
         case .percentage:
             HStack {
-                Text(SampleRoster.name(for: member, currentUser: environment.currentUser.id))
+                Text(tribe.name(for: member))
                 Spacer()
                 TextField("0", value: Binding(
                     get: { percentages[member] ?? 0 },

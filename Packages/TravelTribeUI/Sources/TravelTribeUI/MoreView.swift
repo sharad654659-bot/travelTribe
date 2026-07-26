@@ -22,23 +22,22 @@ struct MoreView: View {
     private let columns = [GridItem(.adaptive(minimum: 150), spacing: TTTheme.Spacing.md)]
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                LazyVGrid(columns: columns, spacing: TTTheme.Spacing.md) {
-                    ForEach(features) { feature in
-                        NavigationLink {
-                            PlaceholderDetailView(feature: feature)
-                        } label: {
-                            FeatureTile(feature: feature)
-                        }
-                        .buttonStyle(.plain)
+        // Lives inside the trip's TabView / shared navigation stack — no inner stack.
+        ScrollView {
+            LazyVGrid(columns: columns, spacing: TTTheme.Spacing.md) {
+                ForEach(features) { feature in
+                    NavigationLink {
+                        PlaceholderDetailView(feature: feature)
+                    } label: {
+                        FeatureTile(feature: feature)
                     }
+                    .buttonStyle(.plain)
                 }
-                .padding(TTTheme.Spacing.md)
             }
-            .navigationTitle("More")
-            .background(Color(.systemGroupedBackground))
+            .padding(TTTheme.Spacing.md)
         }
+        .navigationTitle("More")
+        .background(Color(.systemGroupedBackground))
     }
 }
 

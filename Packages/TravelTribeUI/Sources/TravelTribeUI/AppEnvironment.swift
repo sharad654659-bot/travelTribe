@@ -16,6 +16,7 @@ import TTTestSupport
 public final class AppEnvironment {
     public let tripRepository: any TripRepository
     public let itineraryRepository: any ItineraryRepository
+    public let membershipRepository: any MembershipRepository
     public let clock: any TTClock
 
     /// One expense repository instance per trip, cached.
@@ -33,10 +34,12 @@ public final class AppEnvironment {
     private let container: PersistenceContainer
 
     public init(inMemory: Bool = false) {
-        // A fixed "today" inside the sample trip window, so the demo shows a live
-        // countdown and an in-progress trip rather than dates in the past.
-        let clock: any TTClock = FixedClock(iso8601: "2027-06-08T09:00:00Z") ?? SampleClock()
-        self.clock = clock
+        // The real wall clock. A trip the user creates with today's dates must read as
+        // upcoming — using a fixed demo clock made every new trip look "Completed",
+        // because its real dates fell in the past relative to the frozen date. The sample
+        // trip is instead seeded with dates relative to *now* (see SampleTripSeeder), so
+        // the countdown demo still works.
+        self.clock = SystemClock()
 
         do {
             container = try PersistenceContainer(inMemory: inMemory)
@@ -48,6 +51,7 @@ public final class AppEnvironment {
 
         tripRepository = container.tripRepository()
         itineraryRepository = container.itineraryRepository()
+        membershipRepository = container.membershipRepository()
 
         currentUser = SampleData.traveler(9_001, name: "You")
     }
@@ -62,6 +66,7 @@ public final class AppEnvironment {
                 tripRepository: tripRepository,
                 itineraryRepository: itineraryRepository,
                 expenseRepository: expenseRepository(for: SampleTripSeeder.tripID),
+                membershipRepository: membershipRepository,
                 currentUser: currentUser,
                 clock: clock
             )
@@ -77,10 +82,4 @@ public final class AppEnvironment {
         expenseRepositories[tripID] = repo
         return repo
     }
-}
-
-/// Fallback clock if the ISO literal ever fails to parse (it will not, but `FixedClock?`
-/// forces the question).
-struct SampleClock: TTClock {
-    var now: Date { Date(timeIntervalSince1970: 1_812_531_600) }
 }

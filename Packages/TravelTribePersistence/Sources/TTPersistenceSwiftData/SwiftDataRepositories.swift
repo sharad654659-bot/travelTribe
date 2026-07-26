@@ -314,3 +314,87 @@ actor SwiftDataItineraryRepository: ItineraryRepository {
         hub.broadcast((try? fetchItems(tripID: tripID)) ?? [])
     }
 }
+
+@ModelActor
+actor SwiftDataMembershipRepository: MembershipRepository {
+    private let hub = StreamBroadcaster<[Membership]>()
+    private var observedTrip: TripID?
+
+    func members(tripID: TripID) throws(RepositoryError) -> [Membership] {
+        do { return try fetchMembers(tripID: tripID) }
+        catch { throw .storageFailure(description: String(describing: error)) }
+    }
+
+    func membership(tripID: TripID, travelerID: TravelerID) throws(RepositoryError) -> Membership? {
+        do {
+            return try fetchMembers(tripID: tripID).first { $0.travelerID == travelerID }
+        } catch {
+            throw .storageFailure(description: String(describing: error))
+        }
+    }
+
+    func upsert(_ membership: Membership) throws(RepositoryError) {
+        do {
+            let key = membership.id.uuidString
+            var descriptor = FetchDescriptor<MembershipEntity>(predicate: #Predicate { $0.membershipID == key })
+            descriptor.fetchLimit = 1
+            if let existing = try modelContext.fetch(descriptor).first {
+                let merged = Membership.merge(try Mapping.membership(from: existing), membership)
+                try Mapping.apply(merged, to: existing)
+            } else {
+                modelContext.insert(try Mapping.entity(from: membership))
+            }
+            try modelContext.save()
+            broadcast(membership.tripID)
+        } catch {
+            throw .storageFailure(description: String(describing: error))
+        }
+    }
+
+    func softDelete(id: MembershipID, by author: TravelerID, at instant: Date) throws(RepositoryError) {
+        do {
+            let key = id.uuidString
+            var descriptor = FetchDescriptor<MembershipEntity>(predicate: #Predicate { $0.membershipID == key })
+            descriptor.fetchLimit = 1
+            guard let entity = try modelContext.fetch(descriptor).first else {
+                throw RepositoryError.notFound
+            }
+            var membership = try Mapping.membership(from: entity)
+            let tripID = membership.tripID
+            membership.metadata.markDeleted(by: author, at: instant)
+            try Mapping.apply(membership, to: entity)
+            try modelContext.save()
+            broadcast(tripID)
+        } catch let error as RepositoryError {
+            throw error
+        } catch {
+            throw .storageFailure(description: String(describing: error))
+        }
+    }
+
+    nonisolated func observeMembers(tripID: TripID) -> AsyncStream<[Membership]> {
+        let stream = hub.stream()
+        Task { await self.beginObserving(tripID) }
+        return stream
+    }
+
+    private func beginObserving(_ tripID: TripID) {
+        observedTrip = tripID
+        broadcast(tripID)
+    }
+
+    private func fetchMembers(tripID: TripID) throws -> [Membership] {
+        let key = tripID.uuidString
+        let descriptor = FetchDescriptor<MembershipEntity>(
+            predicate: #Predicate { $0.tripID == key && !$0.isDeleted }
+        )
+        return try modelContext.fetch(descriptor)
+            .map { try Mapping.membership(from: $0) }
+            .sorted { $0.joinedAt < $1.joinedAt }
+    }
+
+    private func broadcast(_ tripID: TripID) {
+        guard observedTrip == nil || observedTrip == tripID else { return }
+        hub.broadcast((try? fetchMembers(tripID: tripID)) ?? [])
+    }
+}

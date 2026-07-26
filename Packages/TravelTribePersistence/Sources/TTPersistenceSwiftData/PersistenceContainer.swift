@@ -31,4 +31,8 @@ public struct PersistenceContainer: Sendable {
     public func itineraryRepository() -> any ItineraryRepository {
         SwiftDataItineraryRepository(modelContainer: modelContainer)
     }
+
+    public func membershipRepository() -> any MembershipRepository {
+        SwiftDataMembershipRepository(modelContainer: modelContainer)
+    }
 }

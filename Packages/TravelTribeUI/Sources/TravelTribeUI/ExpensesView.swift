@@ -10,6 +10,7 @@ import TTPermissions
 /// All arithmetic comes from `ExpenseListModel`; this view only presents it.
 struct ExpensesView: View {
     @Environment(AppEnvironment.self) private var environment
+    @Environment(TribeModel.self) private var tribe
     let tripID: TripID
     let baseCurrency: Currency
 
@@ -17,34 +18,36 @@ struct ExpensesView: View {
     @State private var showingAdd = false
 
     var body: some View {
-        NavigationStack {
-            Group {
-                if let model {
-                    List {
-                        balancesSection(model)
-                        settlementSection(model)
-                        expensesSection(model)
-                    }
-                } else {
-                    ProgressView()
+        // No NavigationStack here: this view lives inside the trip's TabView, which is
+        // already inside the trip-list navigation stack. Wrapping it again swallowed the
+        // toolbar so the "+" never appeared. The title and toolbar attach to that shared
+        // outer stack instead.
+        Group {
+            if let model {
+                List {
+                    balancesSection(model)
+                    settlementSection(model)
+                    expensesSection(model)
                 }
+            } else {
+                ProgressView()
             }
-            .navigationTitle("Expenses")
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) {
-                    Button {
-                        showingAdd = true
-                    } label: {
-                        Image(systemName: "plus")
-                    }
-                    .accessibilityLabel("Add expense")
+        }
+        .navigationTitle("Expenses")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) {
+                Button {
+                    showingAdd = true
+                } label: {
+                    Image(systemName: "plus")
                 }
+                .accessibilityLabel("Add expense")
             }
-            .sheet(isPresented: $showingAdd) {
-                if let model {
-                    AddExpenseView(tripID: tripID, baseCurrency: baseCurrency) { draft in
-                        Task { await model.addExpense(draft, now: environment.clock.now) }
-                    }
+        }
+        .sheet(isPresented: $showingAdd) {
+            if let model {
+                AddExpenseView(tripID: tripID, baseCurrency: baseCurrency) { draft in
+                    Task { await model.addExpense(draft, now: environment.clock.now) }
                 }
             }
         }
@@ -58,10 +61,11 @@ struct ExpensesView: View {
                 joinedAt: environment.clock.now,
                 metadata: RecordMetadata.created(by: environment.currentUser.id, at: environment.clock.now)
             )
+            let members = tribe.memberIDs.isEmpty ? [environment.currentUser.id] : tribe.memberIDs
             let model = ExpenseListModel(
                 repo: repo,
                 tripID: tripID,
-                members: SampleRoster.members(currentUser: environment.currentUser.id),
+                members: members,
                 permissionContext: PermissionContext(membership: membership, tripIsArchived: false)
             )
             self.model = model
@@ -74,7 +78,7 @@ struct ExpensesView: View {
         if !model.balances.isEmpty {
             Section("Balances") {
                 ForEach(model.balances) { balance in
-                    BalanceRowView(balance: balance, currentUser: environment.currentUser.id)
+                    BalanceRowView(balance: balance, tribe: tribe)
                 }
             }
         }
@@ -91,10 +95,10 @@ struct ExpensesView: View {
             Section("Suggested settle up") {
                 ForEach(Array(model.settlementPlan.enumerated()), id: \.offset) { _, transfer in
                     HStack {
-                        Text(SampleRoster.name(for: transfer.from, currentUser: environment.currentUser.id))
+                        Text(tribe.name(for: transfer.from))
                         Image(systemName: "arrow.right")
                             .foregroundStyle(.secondary)
-                        Text(SampleRoster.name(for: transfer.to, currentUser: environment.currentUser.id))
+                        Text(tribe.name(for: transfer.to))
                         Spacer()
                         Text(Display.money(transfer.amount))
                             .font(.body.weight(.semibold))
@@ -112,7 +116,7 @@ struct ExpensesView: View {
                     .foregroundStyle(.secondary)
             }
             ForEach(model.rows) { row in
-                ExpenseRowView(row: row, currentUser: environment.currentUser.id)
+                ExpenseRowView(row: row, tribe: tribe)
             }
         }
     }
@@ -120,15 +124,15 @@ struct ExpensesView: View {
 
 private struct BalanceRowView: View {
     let balance: BalanceRow
-    let currentUser: TravelerID
+    let tribe: TribeModel
 
     var body: some View {
         HStack {
             TTAvatar(
-                emoji: nil,
-                initials: SampleRoster.initials(for: balance.traveler, currentUser: currentUser)
+                emoji: tribe.emoji(for: balance.traveler),
+                initials: tribe.initials(for: balance.traveler)
             )
-            Text(SampleRoster.name(for: balance.traveler, currentUser: currentUser))
+            Text(tribe.name(for: balance.traveler))
             Spacer()
             VStack(alignment: .trailing) {
                 ForEach(Array(balance.amounts.enumerated()), id: \.offset) { _, amount in
@@ -143,14 +147,14 @@ private struct BalanceRowView: View {
 
 private struct ExpenseRowView: View {
     let row: ExpenseRow
-    let currentUser: TravelerID
+    let tribe: TribeModel
 
     var body: some View {
         HStack {
             Text(row.category.emoji).font(.title2)
             VStack(alignment: .leading) {
                 Text(row.title).font(.body.weight(.medium))
-                Text("Paid by \(SampleRoster.name(for: row.paidBy, currentUser: currentUser)) · \(Display.shortDate(row.day))")
+                Text("Paid by \(tribe.name(for: row.paidBy)) · \(Display.shortDate(row.day))")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
