@@ -147,6 +147,26 @@ final class VoteEntity {
 }
 
 @Model
+final class ChatMessageEntity {
+    #Index<ChatMessageEntity>([\.tripID])
+    @Attribute(.unique) var messageID: String
+    var tripID: String
+    var sentAt: Date
+    var isDeleted: Bool
+    var lamport: Int
+    var payload: Data
+
+    init(messageID: String, tripID: String, sentAt: Date, isDeleted: Bool, lamport: Int, payload: Data) {
+        self.messageID = messageID
+        self.tripID = tripID
+        self.sentAt = sentAt
+        self.isDeleted = isDeleted
+        self.lamport = lamport
+        self.payload = payload
+    }
+}
+
+@Model
 final class MutationEntity {
     @Attribute(.unique) var mutationID: String
     var lamport: Int
@@ -170,6 +190,7 @@ enum TravelTribeSchema {
         ItineraryItemEntity.self,
         SuggestionEntity.self,
         VoteEntity.self,
+        ChatMessageEntity.self,
         MutationEntity.self,
     ]
 }

@@ -13,6 +13,7 @@ public enum VoteTag: Sendable {}
 public enum CommentTag: Sendable {}
 public enum ExpenseTag: Sendable {}
 public enum SettlementTag: Sendable {}
+public enum ChatMessageTag: Sendable {}
 public enum MediaTag: Sendable {}
 public enum MutationTag: Sendable {}
 
@@ -25,6 +26,7 @@ public typealias VoteID = TTID<VoteTag>
 public typealias CommentID = TTID<CommentTag>
 public typealias ExpenseID = TTID<ExpenseTag>
 public typealias SettlementID = TTID<SettlementTag>
+public typealias ChatMessageID = TTID<ChatMessageTag>
 public typealias MediaID = TTID<MediaTag>
 public typealias MutationID = TTID<MutationTag>
 

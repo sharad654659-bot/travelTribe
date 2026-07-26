@@ -89,6 +89,12 @@ public protocol SuggestionRepository: Sendable {
     func observeVotes(tripID: TripID) -> AsyncStream<[Vote]>
 }
 
+public protocol ChatRepository: Sendable {
+    func messages(tripID: TripID) async throws(RepositoryError) -> [ChatMessage]
+    func send(_ message: ChatMessage) async throws(RepositoryError)
+    func observeMessages(tripID: TripID) -> AsyncStream<[ChatMessage]>
+}
+
 public protocol ExpenseRepository: Sendable {
     func expenses(tripID: TripID) async throws(RepositoryError) -> [Expense]
     func settlements(tripID: TripID) async throws(RepositoryError) -> [Settlement]

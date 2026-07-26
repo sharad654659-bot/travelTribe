@@ -398,3 +398,60 @@ actor SwiftDataMembershipRepository: MembershipRepository {
         hub.broadcast((try? fetchMembers(tripID: tripID)) ?? [])
     }
 }
+
+@ModelActor
+actor SwiftDataChatRepository: ChatRepository {
+    private let hub = StreamBroadcaster<[ChatMessage]>()
+    private var observedTrip: TripID?
+
+    func messages(tripID: TripID) throws(RepositoryError) -> [ChatMessage] {
+        do { return try fetchMessages(tripID: tripID) }
+        catch { throw .storageFailure(description: String(describing: error)) }
+    }
+
+    func send(_ message: ChatMessage) throws(RepositoryError) {
+        do {
+            let key = message.id.uuidString
+            var descriptor = FetchDescriptor<ChatMessageEntity>(predicate: #Predicate { $0.messageID == key })
+            descriptor.fetchLimit = 1
+            if let existing = try modelContext.fetch(descriptor).first {
+                let merged = ChatMessage.merge(try Mapping.message(from: existing), message)
+                try Mapping.apply(merged, to: existing)
+            } else {
+                modelContext.insert(try Mapping.entity(from: message))
+            }
+            try modelContext.save()
+            broadcast(message.tripID)
+        } catch {
+            throw .storageFailure(description: String(describing: error))
+        }
+    }
+
+    nonisolated func observeMessages(tripID: TripID) -> AsyncStream<[ChatMessage]> {
+        let stream = hub.stream()
+        Task { await self.beginObserving(tripID) }
+        return stream
+    }
+
+    private func beginObserving(_ tripID: TripID) {
+        observedTrip = tripID
+        broadcast(tripID)
+    }
+
+    private func fetchMessages(tripID: TripID) throws -> [ChatMessage] {
+        let key = tripID.uuidString
+        var descriptor = FetchDescriptor<ChatMessageEntity>(
+            predicate: #Predicate { $0.tripID == key && !$0.isDeleted },
+            sortBy: [SortDescriptor(\.sentAt, order: .forward)]
+        )
+        descriptor.fetchLimit = 500
+        return try modelContext.fetch(descriptor)
+            .map { try Mapping.message(from: $0) }
+            .sorted { ($0.sentAt, $0.id) < ($1.sentAt, $1.id) }
+    }
+
+    private func broadcast(_ tripID: TripID) {
+        guard observedTrip == nil || observedTrip == tripID else { return }
+        hub.broadcast((try? fetchMessages(tripID: tripID)) ?? [])
+    }
+}

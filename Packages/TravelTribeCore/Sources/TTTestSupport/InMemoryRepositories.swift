@@ -299,3 +299,42 @@ public actor InMemoryMembershipRepository: MembershipRepository {
         hub.broadcast(live)
     }
 }
+
+/// In-memory `ChatRepository`, for tests and previews.
+public actor InMemoryChatRepository: ChatRepository {
+    private var storage: [ChatMessageID: ChatMessage] = [:]
+    private let hub = StreamHub<[ChatMessage]>()
+    private let observedTrip: TripID?
+
+    public init(observing: TripID? = nil) {
+        observedTrip = observing
+    }
+
+    public func messages(tripID: TripID) throws(RepositoryError) -> [ChatMessage] {
+        ordered(tripID: tripID)
+    }
+
+    public func send(_ message: ChatMessage) throws(RepositoryError) {
+        if let existing = storage[message.id] {
+            storage[message.id] = ChatMessage.merge(existing, message)
+        } else {
+            storage[message.id] = message
+        }
+        broadcast(message.tripID)
+    }
+
+    public nonisolated func observeMessages(tripID: TripID) -> AsyncStream<[ChatMessage]> {
+        hub.stream(initial: [])
+    }
+
+    private func ordered(tripID: TripID) -> [ChatMessage] {
+        storage.values
+            .filter { $0.tripID == tripID && !$0.metadata.isDeleted }
+            .sorted { ($0.sentAt, $0.id) < ($1.sentAt, $1.id) }
+    }
+
+    private func broadcast(_ tripID: TripID) {
+        guard observedTrip == nil || observedTrip == tripID else { return }
+        hub.broadcast(ordered(tripID: tripID))
+    }
+}

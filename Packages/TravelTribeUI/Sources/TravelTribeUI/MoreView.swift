@@ -8,7 +8,6 @@ struct MoreView: View {
     let tripName: String
 
     private let features: [PlaceholderFeature] = [
-        .init(emoji: "💬", title: "Group Chat", detail: "Messages, photos, polls, and voice notes for the whole tribe."),
         .init(emoji: "🗳️", title: "Suggestions", detail: "Propose places and vote them onto the itinerary together."),
         .init(emoji: "🔐", title: "Travel Vault", detail: "Encrypted boarding passes, passports, and reservations, offline."),
         .init(emoji: "📸", title: "Photo Gallery", detail: "A shared album everyone contributes to, grouped by place and face."),

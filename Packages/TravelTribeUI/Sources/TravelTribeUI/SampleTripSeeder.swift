@@ -21,6 +21,7 @@ enum SampleTripSeeder {
         itineraryRepository: any ItineraryRepository,
         expenseRepository: any ExpenseRepository,
         membershipRepository: any MembershipRepository,
+        chatRepository: any ChatRepository,
         currentUser: Traveler,
         clock: any TTClock
     ) async throws {
@@ -69,6 +70,31 @@ enum SampleTripSeeder {
 
         try await seedItinerary(trip: trip, start: start, into: itineraryRepository, author: you, now: now)
         try await seedExpenses(trip: trip, start: start, party: party, payer: you, into: expenseRepository, now: now)
+        try await seedChat(trip: trip, mia: mia, leo: leo, into: chatRepository, now: now)
+    }
+
+    private static func seedChat(
+        trip: Trip, mia: TravelerID, leo: TravelerID,
+        into repo: any ChatRepository, now: Date
+    ) async throws {
+        let messages: [(TravelerID, String, TimeInterval)] = [
+            (mia, "So excited for Rome! 🇮🇹", -7_200),
+            (leo, "Same! Who's up for pizza the first night? 🍕", -6_900),
+            (mia, "Obviously 😄 I'll find a good spot near the hotel", -6_600),
+        ]
+        for (index, entry) in messages.enumerated() {
+            var seed = DeterministicIDs(seed: 60_000 + UInt64(index))
+            let sentAt = now.addingTimeInterval(entry.2)
+            let message = ChatMessage(
+                id: seed.next(),
+                tripID: trip.id,
+                authorID: entry.0,
+                body: entry.1,
+                sentAt: sentAt,
+                metadata: RecordMetadata.created(by: entry.0, at: sentAt)
+            )
+            try await repo.send(message)
+        }
     }
 
     /// A Date at `dayOffset` days after the trip start, at the given local hour/minute.

@@ -46,6 +46,11 @@ public struct Trip: SyncableRecord {
     public var budget: Money?
     public var summary: String
     public var isArchived: Bool
+    /// A WhatsApp group invite link (`https://chat.whatsapp.com/…`), if the group keeps its
+    /// main chat there. WhatsApp exposes no API to embed or mirror a group, so the app can
+    /// only deep-link out to it; this stores that link. Optional and Codable, so existing
+    /// stored trips decode with `nil`.
+    public var groupChatLink: String?
     public var metadata: RecordMetadata
 
     public init(
@@ -59,6 +64,7 @@ public struct Trip: SyncableRecord {
         budget: Money? = nil,
         summary: String = "",
         isArchived: Bool = false,
+        groupChatLink: String? = nil,
         metadata: RecordMetadata
     ) {
         self.id = id
@@ -71,6 +77,7 @@ public struct Trip: SyncableRecord {
         self.budget = budget
         self.summary = summary
         self.isArchived = isArchived
+        self.groupChatLink = groupChatLink
         self.metadata = metadata
     }
 

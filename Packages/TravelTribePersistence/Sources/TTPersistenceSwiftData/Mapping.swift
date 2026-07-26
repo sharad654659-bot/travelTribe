@@ -168,4 +168,28 @@ enum Mapping {
     static func vote(from entity: VoteEntity) throws -> Vote {
         try decoder.decode(Vote.self, from: entity.payload)
     }
+
+    // MARK: Chat message
+
+    static func entity(from message: ChatMessage) throws -> ChatMessageEntity {
+        ChatMessageEntity(
+            messageID: message.id.uuidString,
+            tripID: message.tripID.uuidString,
+            sentAt: message.sentAt,
+            isDeleted: message.metadata.isDeleted,
+            lamport: Int(message.metadata.lamport),
+            payload: try encoder.encode(message)
+        )
+    }
+
+    static func message(from entity: ChatMessageEntity) throws -> ChatMessage {
+        try decoder.decode(ChatMessage.self, from: entity.payload)
+    }
+
+    static func apply(_ message: ChatMessage, to entity: ChatMessageEntity) throws {
+        entity.sentAt = message.sentAt
+        entity.isDeleted = message.metadata.isDeleted
+        entity.lamport = Int(message.metadata.lamport)
+        entity.payload = try encoder.encode(message)
+    }
 }

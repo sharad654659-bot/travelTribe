@@ -27,6 +27,9 @@ public final class AppEnvironment {
     /// that invariant without a global singleton.
     private var expenseRepositories: [TripID: any ExpenseRepository] = [:]
 
+    /// One chat repository instance per trip, cached for the same live-broadcast reason.
+    private var chatRepositories: [TripID: any ChatRepository] = [:]
+
     /// The signed-in traveller. Milestone 1 has a single local identity; accounts and
     /// invitations arrive with the sync backend.
     public let currentUser: Traveler
@@ -67,6 +70,7 @@ public final class AppEnvironment {
                 itineraryRepository: itineraryRepository,
                 expenseRepository: expenseRepository(for: SampleTripSeeder.tripID),
                 membershipRepository: membershipRepository,
+                chatRepository: chatRepository(for: SampleTripSeeder.tripID),
                 currentUser: currentUser,
                 clock: clock
             )
@@ -80,6 +84,14 @@ public final class AppEnvironment {
         if let existing = expenseRepositories[tripID] { return existing }
         let repo = container.expenseRepository()
         expenseRepositories[tripID] = repo
+        return repo
+    }
+
+    /// The shared chat repository for a trip, created once and reused.
+    public func chatRepository(for tripID: TripID) -> any ChatRepository {
+        if let existing = chatRepositories[tripID] { return existing }
+        let repo = container.chatRepository()
+        chatRepositories[tripID] = repo
         return repo
     }
 }

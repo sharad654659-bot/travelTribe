@@ -51,6 +51,12 @@ struct TripDetailView: View {
                                 .toolbar { closeButton }
                         }
                     }
+                    Tab("Chat", systemImage: "bubble.left.and.bubble.right") {
+                        NavigationStack {
+                            ChatView(tripID: tripID, tripName: tripName)
+                                .toolbar { closeButton }
+                        }
+                    }
                     Tab("More", systemImage: "ellipsis.circle") {
                         NavigationStack {
                             MoreView(tripName: tripName)
