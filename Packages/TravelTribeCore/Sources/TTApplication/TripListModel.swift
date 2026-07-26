@@ -9,18 +9,21 @@ public struct TripSummary: Sendable, Identifiable, Equatable {
     public let id: TripID
     public let name: String
     public let dateRange: CalendarDateRange
+    public let homeTimeZoneID: String
     public let destinationSummary: String
     public let daysUntilDeparture: Int?
     public let isUnderway: Bool
     public let baseCurrency: Currency
 
     public init(
-        id: TripID, name: String, dateRange: CalendarDateRange, destinationSummary: String,
-        daysUntilDeparture: Int?, isUnderway: Bool, baseCurrency: Currency
+        id: TripID, name: String, dateRange: CalendarDateRange, homeTimeZoneID: String,
+        destinationSummary: String, daysUntilDeparture: Int?, isUnderway: Bool,
+        baseCurrency: Currency
     ) {
         self.id = id
         self.name = name
         self.dateRange = dateRange
+        self.homeTimeZoneID = homeTimeZoneID
         self.destinationSummary = destinationSummary
         self.daysUntilDeparture = daysUntilDeparture
         self.isUnderway = isUnderway
@@ -83,6 +86,7 @@ public final class TripListModel {
                 id: trip.id,
                 name: trip.name,
                 dateRange: trip.dateRange,
+                homeTimeZoneID: trip.homeTimeZoneID,
                 destinationSummary: destinationSummary(trip.destinations),
                 daysUntilDeparture: trip.daysUntilDeparture(now: now),
                 isUnderway: trip.isUnderway(now: now),

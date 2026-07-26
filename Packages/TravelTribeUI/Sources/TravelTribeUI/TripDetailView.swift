@@ -13,6 +13,8 @@ struct TripDetailView: View {
     let tripID: TripID
     let tripName: String
     let baseCurrency: Currency
+    let dateRange: CalendarDateRange
+    let homeTimeZoneID: String
 
     /// The tribe roster, created once here and shared with every tab, so a member added on
     /// the Members screen is instantly visible in expenses, the dashboard, and elsewhere.
@@ -35,8 +37,12 @@ struct TripDetailView: View {
                     }
                     Tab("Itinerary", systemImage: "map") {
                         NavigationStack {
-                            ItineraryView(tripID: tripID)
-                                .toolbar { closeButton }
+                            ItineraryView(
+                                tripID: tripID,
+                                dateRange: dateRange,
+                                homeTimeZoneID: homeTimeZoneID
+                            )
+                            .toolbar { closeButton }
                         }
                     }
                     Tab("Expenses", systemImage: "creditcard") {

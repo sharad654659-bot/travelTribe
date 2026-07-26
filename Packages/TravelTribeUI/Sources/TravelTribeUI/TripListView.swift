@@ -41,8 +41,14 @@ struct TripListView: View {
             }
         }
         .fullScreenCover(item: $openedTrip) { trip in
-            TripDetailView(tripID: trip.id, tripName: trip.name, baseCurrency: trip.baseCurrency)
-                .environment(environment)
+            TripDetailView(
+                tripID: trip.id,
+                tripName: trip.name,
+                baseCurrency: trip.baseCurrency,
+                dateRange: trip.dateRange,
+                homeTimeZoneID: trip.homeTimeZoneID
+            )
+            .environment(environment)
         }
         .task {
             let model = TripListModel(repo: environment.tripRepository, clock: environment.clock)

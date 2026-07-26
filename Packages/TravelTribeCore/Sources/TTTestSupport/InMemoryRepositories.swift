@@ -194,3 +194,108 @@ public actor InMemoryMutationOutbox: MutationOutbox {
 
     public func pendingCount() throws(RepositoryError) -> Int { queue.count }
 }
+
+/// In-memory `ItineraryRepository`, for tests and previews.
+public actor InMemoryItineraryRepository: ItineraryRepository {
+    private var storage: [ItineraryItemID: ItineraryItem] = [:]
+    private let hub = StreamHub<[ItineraryItem]>()
+    private let observedTrip: TripID?
+
+    public init(observing: TripID? = nil) {
+        observedTrip = observing
+    }
+
+    public func items(tripID: TripID) throws(RepositoryError) -> [ItineraryItem] {
+        storage.values
+            .filter { $0.tripID == tripID && !$0.metadata.isDeleted }
+            .sorted { $0.orderKey < $1.orderKey }
+    }
+
+    public func upsert(_ item: ItineraryItem) throws(RepositoryError) {
+        if let existing = storage[item.id] {
+            storage[item.id] = ItineraryItem.merge(existing, item)
+        } else {
+            storage[item.id] = item
+        }
+        broadcast(item.tripID)
+    }
+
+    public func upsert(_ items: [ItineraryItem]) throws(RepositoryError) {
+        for item in items {
+            if let existing = storage[item.id] {
+                storage[item.id] = ItineraryItem.merge(existing, item)
+            } else {
+                storage[item.id] = item
+            }
+        }
+        if let tripID = items.first?.tripID { broadcast(tripID) }
+    }
+
+    public func softDelete(id: ItineraryItemID, by author: TravelerID, at instant: Date) throws(RepositoryError) {
+        guard var item = storage[id] else { throw .notFound }
+        item.metadata.markDeleted(by: author, at: instant)
+        storage[id] = item
+        broadcast(item.tripID)
+    }
+
+    public nonisolated func observeItems(tripID: TripID) -> AsyncStream<[ItineraryItem]> {
+        hub.stream(initial: [])
+    }
+
+    private func broadcast(_ tripID: TripID) {
+        guard observedTrip == nil || observedTrip == tripID else { return }
+        let live = storage.values
+            .filter { $0.tripID == tripID && !$0.metadata.isDeleted }
+            .sorted { $0.orderKey < $1.orderKey }
+        hub.broadcast(live)
+    }
+}
+
+/// In-memory `MembershipRepository`, for tests and previews.
+public actor InMemoryMembershipRepository: MembershipRepository {
+    private var storage: [MembershipID: Membership] = [:]
+    private let hub = StreamHub<[Membership]>()
+    private let observedTrip: TripID?
+
+    public init(observing: TripID? = nil) {
+        observedTrip = observing
+    }
+
+    public func members(tripID: TripID) throws(RepositoryError) -> [Membership] {
+        storage.values
+            .filter { $0.tripID == tripID && !$0.metadata.isDeleted }
+            .sorted { $0.joinedAt < $1.joinedAt }
+    }
+
+    public func membership(tripID: TripID, travelerID: TravelerID) throws(RepositoryError) -> Membership? {
+        storage.values.first { $0.tripID == tripID && $0.travelerID == travelerID && !$0.metadata.isDeleted }
+    }
+
+    public func upsert(_ membership: Membership) throws(RepositoryError) {
+        if let existing = storage[membership.id] {
+            storage[membership.id] = Membership.merge(existing, membership)
+        } else {
+            storage[membership.id] = membership
+        }
+        broadcast(membership.tripID)
+    }
+
+    public func softDelete(id: MembershipID, by author: TravelerID, at instant: Date) throws(RepositoryError) {
+        guard var membership = storage[id] else { throw .notFound }
+        membership.metadata.markDeleted(by: author, at: instant)
+        storage[id] = membership
+        broadcast(membership.tripID)
+    }
+
+    public nonisolated func observeMembers(tripID: TripID) -> AsyncStream<[Membership]> {
+        hub.stream(initial: [])
+    }
+
+    private func broadcast(_ tripID: TripID) {
+        guard observedTrip == nil || observedTrip == tripID else { return }
+        let live = storage.values
+            .filter { $0.tripID == tripID && !$0.metadata.isDeleted }
+            .sorted { $0.joinedAt < $1.joinedAt }
+        hub.broadcast(live)
+    }
+}
