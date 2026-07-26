@@ -48,11 +48,11 @@ enum SampleTripSeeder {
         let party = [you, mia, leo, ava]
 
         // Seed the tribe as real Membership records (you own the trip; friends travel).
-        let roster: [(TravelerID, String, TripRole, TravelRoleLabel, String)] = [
-            (you, "You", .owner, .chiefNavigator, "🧭"),
-            (mia, "Mia", .traveler, .memoryMaker, "📷"),
-            (leo, "Leo", .traveler, .foodHunter, "🍕"),
-            (ava, "Ava", .traveler, .partyStarter, "🎉"),
+        let roster: [(TravelerID, String, TripRole, TravelRoleLabel, String, String?)] = [
+            (you, "You", .owner, .chiefNavigator, "🧭", nil),
+            (mia, "Mia", .traveler, .memoryMaker, "📷", "+39 320 111 2233"),
+            (leo, "Leo", .traveler, .foodHunter, "🍕", "+1 415 555 0134"),
+            (ava, "Ava", .traveler, .partyStarter, "🎉", "+44 7700 900123"),
         ]
         for (index, member) in roster.enumerated() {
             var seed = DeterministicIDs(seed: 50_000 + UInt64(index))
@@ -61,7 +61,10 @@ enum SampleTripSeeder {
                 tripID: trip.id,
                 travelerID: member.0,
                 role: member.2,
-                profile: TripProfile(nickname: member.1, favoriteEmoji: member.4, travelRole: member.3),
+                profile: TripProfile(
+                    nickname: member.1, favoriteEmoji: member.4,
+                    travelRole: member.3, phoneNumber: member.5
+                ),
                 joinedAt: now.addingTimeInterval(TimeInterval(index)),
                 metadata: RecordMetadata.created(by: you, at: now)
             )

@@ -3,10 +3,12 @@ import TTApplication
 import TTDesignSystem
 import TTDomain
 
-/// Manage a trip's tribe: see everyone, add a new member, or remove one. Backed by the
-/// shared `TribeModel`, so changes here ripple through the rest of the trip immediately.
+/// Manage a trip's tribe: see everyone, add a new member (name, role, phone), message a
+/// member on WhatsApp, or remove one. Backed by the shared `TribeModel`, so changes here
+/// ripple through the rest of the trip immediately.
 struct MembersView: View {
     @Environment(TribeModel.self) private var tribe
+    @Environment(\.openURL) private var openURL
     let tripID: TripID
 
     @State private var showingAdd = false
@@ -31,6 +33,16 @@ struct MembersView: View {
                                 }
                             }
                         }
+                        .swipeActions(edge: .leading) {
+                            if let url = whatsAppURL(for: member) {
+                                Button {
+                                    openURL(url)
+                                } label: {
+                                    Label("WhatsApp", systemImage: "message.fill")
+                                }
+                                .tint(TTTheme.success)
+                            }
+                        }
                 }
             }
         }
@@ -47,14 +59,20 @@ struct MembersView: View {
             }
         }
         .sheet(isPresented: $showingAdd) {
-            AddMemberView { name, role in
-                Task { await tribe.addMember(name: name, role: role) }
+            AddMemberView { name, role, phone in
+                Task { await tribe.addMember(name: name, role: role, phoneNumber: phone) }
             }
         }
+    }
+
+    private func whatsAppURL(for member: TribeMember) -> URL? {
+        guard !member.isCurrentUser, let link = member.whatsAppURLString else { return nil }
+        return URL(string: link)
     }
 }
 
 private struct MemberRowView: View {
+    @Environment(\.openURL) private var openURL
     let member: TribeMember
 
     var body: some View {
@@ -70,8 +88,23 @@ private struct MemberRowView: View {
                 Text(member.role.rawValue.capitalized)
                     .font(.caption)
                     .foregroundStyle(.secondary)
+                if let phone = member.phoneNumber {
+                    Label(phone, systemImage: "phone")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
             }
             Spacer()
+            if !member.isCurrentUser, let link = member.whatsAppURLString, let url = URL(string: link) {
+                Button {
+                    openURL(url)
+                } label: {
+                    Image(systemName: "message.fill")
+                        .foregroundStyle(TTTheme.success)
+                }
+                .buttonStyle(.borderless)
+                .accessibilityLabel("Message \(member.name) on WhatsApp")
+            }
             if member.role == .owner {
                 Image(systemName: "crown.fill")
                     .font(.caption)
@@ -82,21 +115,26 @@ private struct MemberRowView: View {
     }
 }
 
-/// A small form to add a tribe member: a name and a role.
+/// A small form to add a tribe member: name, role, and an optional phone number used to
+/// message them on WhatsApp.
 private struct AddMemberView: View {
     @Environment(\.dismiss) private var dismiss
-    let onAdd: (String, TripRole) -> Void
+    let onAdd: (String, TripRole, String?) -> Void
 
     @State private var name = ""
     @State private var role: TripRole = .traveler
+    @State private var phone = ""
 
     var body: some View {
         NavigationStack {
             Form {
                 Section("Member") {
                     TextField("Name", text: $name)
+                    TextField("Phone (e.g. +39 320 111 2233)", text: $phone)
+                        .keyboardType(.phonePad)
+                        .textContentType(.telephoneNumber)
                 }
-                Section("Role") {
+                Section {
                     Picker("Role", selection: $role) {
                         ForEach(selectableRoles, id: \.self) { role in
                             Text(role.rawValue.capitalized).tag(role)
@@ -104,6 +142,10 @@ private struct AddMemberView: View {
                     }
                     .pickerStyle(.inline)
                     .labelsHidden()
+                } header: {
+                    Text("Role")
+                } footer: {
+                    Text("Add a phone number with its country code to message this traveler on WhatsApp from their profile.")
                 }
             }
             .navigationTitle("Add Member")
@@ -114,7 +156,7 @@ private struct AddMemberView: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Add") {
-                        onAdd(name, role)
+                        onAdd(name, role, phone)
                         dismiss()
                     }
                     .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)

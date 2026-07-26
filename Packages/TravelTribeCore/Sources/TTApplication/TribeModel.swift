@@ -15,21 +15,36 @@ public struct TribeMember: Sendable, Identifiable, Equatable {
     public let name: String
     public let emoji: String
     public let role: TripRole
+    public let phoneNumber: String?
     public let isCurrentUser: Bool
 
     public init(
         id: TravelerID, membershipID: MembershipID, name: String,
-        emoji: String, role: TripRole, isCurrentUser: Bool
+        emoji: String, role: TripRole, phoneNumber: String?, isCurrentUser: Bool
     ) {
         self.id = id
         self.membershipID = membershipID
         self.name = name
         self.emoji = emoji
         self.role = role
+        self.phoneNumber = phoneNumber
         self.isCurrentUser = isCurrentUser
     }
 
     public var initials: String { String(name.prefix(2)).uppercased() }
+
+    public var hasPhone: Bool {
+        (phoneNumber?.trimmingCharacters(in: .whitespaces).isEmpty == false)
+    }
+
+    /// A `wa.me` link that opens a 1:1 WhatsApp chat with this member. WhatsApp requires
+    /// digits only (with country code), so everything else is stripped.
+    public var whatsAppURLString: String? {
+        guard let phone = phoneNumber else { return nil }
+        let digits = phone.filter(\.isNumber)
+        guard !digits.isEmpty else { return nil }
+        return "https://wa.me/\(digits)"
+    }
 }
 
 /// Drives the tribe roster for one trip. Shared across the trip's tabs so a member added
@@ -91,20 +106,25 @@ public final class TribeModel {
 
     // MARK: - Mutations
 
-    /// Adds a new member with a display name and role. A fresh traveller identity is
-    /// created locally; real invitations arrive with the sync backend.
-    public func addMember(name: String, role: TripRole) async {
+    /// Adds a new member with a display name, role, and optional phone number. A fresh
+    /// traveller identity is created locally; real invitations arrive with the sync backend.
+    public func addMember(name: String, role: TripRole, phoneNumber: String? = nil) async {
         let trimmed = name.trimmingCharacters(in: .whitespaces)
         guard !trimmed.isEmpty else {
             errorMessage = "Give your travel buddy a name."
             return
         }
+        let cleanedPhone = phoneNumber?.trimmingCharacters(in: .whitespaces)
         let membership = Membership(
             id: MembershipID.generate(),
             tripID: tripID,
             travelerID: TravelerID.generate(),
             role: role,
-            profile: TripProfile(nickname: trimmed, favoriteEmoji: Self.emoji(for: role)),
+            profile: TripProfile(
+                nickname: trimmed,
+                favoriteEmoji: Self.emoji(for: role),
+                phoneNumber: (cleanedPhone?.isEmpty ?? true) ? nil : cleanedPhone
+            ),
             joinedAt: clock.now,
             metadata: RecordMetadata.created(by: currentUser, at: clock.now)
         )
@@ -147,6 +167,7 @@ public final class TribeModel {
                 name: membership.profile.nickname ?? "Traveller",
                 emoji: membership.profile.favoriteEmoji ?? Self.emoji(for: membership.role),
                 role: membership.role,
+                phoneNumber: membership.profile.phoneNumber,
                 isCurrentUser: membership.travelerID == currentUser
             )
         }

@@ -80,7 +80,8 @@ struct ChatView: View {
                         MessageBubble(
                             row: row,
                             senderName: tribe.name(for: row.authorID),
-                            senderEmoji: tribe.emoji(for: row.authorID)
+                            senderEmoji: tribe.emoji(for: row.authorID),
+                            whatsAppURL: whatsAppURL(for: row.authorID)
                         )
                         .id(row.id)
                     }
@@ -152,6 +153,15 @@ struct ChatView: View {
         }
     }
 
+    /// A 1:1 WhatsApp link for a sender (nil for yourself or anyone without a phone).
+    private func whatsAppURL(for traveler: TravelerID) -> URL? {
+        guard let member = tribe.members.first(where: { $0.id == traveler }),
+              !member.isCurrentUser,
+              let link = member.whatsAppURLString
+        else { return nil }
+        return URL(string: link)
+    }
+
     /// A `wa.me` share link that opens WhatsApp's share sheet with prefilled text.
     private var whatsAppShareURL: URL? {
         let text = "Join our trip \"\(tripName)\" on Travel Tribe!"
@@ -162,15 +172,26 @@ struct ChatView: View {
 }
 
 private struct MessageBubble: View {
+    @Environment(\.openURL) private var openURL
     let row: ChatRow
     let senderName: String
     let senderEmoji: String
+    let whatsAppURL: URL?
 
     var body: some View {
         HStack(alignment: .bottom, spacing: TTTheme.Spacing.sm) {
             if row.isCurrentUser { Spacer(minLength: 40) }
             if !row.isCurrentUser {
-                TTAvatar(emoji: senderEmoji, initials: String(senderName.prefix(2)).uppercased(), size: 32)
+                let avatar = TTAvatar(
+                    emoji: senderEmoji, initials: String(senderName.prefix(2)).uppercased(), size: 32
+                )
+                if let whatsAppURL {
+                    Button { openURL(whatsAppURL) } label: { avatar }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Message \(senderName) on WhatsApp")
+                } else {
+                    avatar
+                }
             }
             VStack(alignment: row.isCurrentUser ? .trailing : .leading, spacing: 2) {
                 if !row.isCurrentUser {

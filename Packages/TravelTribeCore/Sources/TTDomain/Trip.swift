@@ -186,19 +186,25 @@ public struct TripProfile: Hashable, Sendable, Codable {
     public var favoriteEmoji: String?
     public var countryFlag: CountryCode?
     public var travelRole: TravelRoleLabel?
+    /// The member's phone number in international form (e.g. "+39 06 1234 5678"). Used to
+    /// start a 1:1 WhatsApp/message chat with them. Optional and Codable, so existing
+    /// stored memberships decode with `nil`.
+    public var phoneNumber: String?
 
     public init(
         nickname: String? = nil,
         avatar: MediaRef? = nil,
         favoriteEmoji: String? = nil,
         countryFlag: CountryCode? = nil,
-        travelRole: TravelRoleLabel? = nil
+        travelRole: TravelRoleLabel? = nil,
+        phoneNumber: String? = nil
     ) {
         self.nickname = nickname
         self.avatar = avatar
         self.favoriteEmoji = favoriteEmoji
         self.countryFlag = countryFlag
         self.travelRole = travelRole
+        self.phoneNumber = phoneNumber
     }
 }
 
