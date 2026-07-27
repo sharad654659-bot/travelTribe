@@ -31,7 +31,7 @@ struct DashboardView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 NavigationLink {
-                    MembersView(tripID: tripID)
+                    MembersView(tripID: tripID, tripName: tripName)
                 } label: {
                     Image(systemName: "person.2")
                 }
@@ -64,7 +64,7 @@ struct DashboardView: View {
 
     private var tribeCard: some View {
         NavigationLink {
-            MembersView(tripID: tripID)
+            MembersView(tripID: tripID, tripName: tripName)
         } label: {
             TTCard {
                 VStack(alignment: .leading, spacing: TTTheme.Spacing.sm) {

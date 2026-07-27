@@ -10,8 +10,10 @@ struct MembersView: View {
     @Environment(TribeModel.self) private var tribe
     @Environment(\.openURL) private var openURL
     let tripID: TripID
+    let tripName: String
 
     @State private var showingAdd = false
+    @State private var showingInvite = false
 
     var body: some View {
         List {
@@ -20,6 +22,16 @@ struct MembersView: View {
                     Label(message, systemImage: "exclamationmark.triangle")
                         .foregroundStyle(TTTheme.warning)
                 }
+            }
+            Section {
+                Button {
+                    showingInvite = true
+                } label: {
+                    Label("Invite friends", systemImage: "person.crop.circle.badge.plus")
+                        .font(.body.weight(.medium))
+                }
+            } footer: {
+                Text("Share a link or QR code, or invite by email or message.")
             }
             Section("Tribe (\(tribe.members.count))") {
                 ForEach(tribe.members) { member in
@@ -62,6 +74,9 @@ struct MembersView: View {
             AddMemberView { name, role, phone in
                 Task { await tribe.addMember(name: name, role: role, phoneNumber: phone) }
             }
+        }
+        .sheet(isPresented: $showingInvite) {
+            InviteView(tripID: tripID, tripName: tripName)
         }
     }
 
