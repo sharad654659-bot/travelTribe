@@ -144,6 +144,11 @@ public struct ItineraryItem: SyncableRecord {
     public var cost: Money?
     public var notes: String
 
+    /// The tribe members taking part in this item (e.g. who's on the Colosseum tour).
+    /// Empty means "the whole tribe / unspecified". Optional-by-default via the initializer
+    /// and Codable, so existing stored items decode with no participants.
+    public var participants: [TravelerID]
+
     /// Fractional index for drag-and-drop. Moving one item rewrites only that item.
     public var orderKey: LexoRank
 
@@ -165,6 +170,7 @@ public struct ItineraryItem: SyncableRecord {
         place: PlaceRef? = nil,
         cost: Money? = nil,
         notes: String = "",
+        participants: [TravelerID] = [],
         orderKey: LexoRank,
         originSuggestionID: SuggestionID? = nil,
         metadata: RecordMetadata
@@ -180,9 +186,36 @@ public struct ItineraryItem: SyncableRecord {
         self.place = place
         self.cost = cost
         self.notes = notes
+        self.participants = participants
         self.orderKey = orderKey
         self.originSuggestionID = originSuggestionID
         self.metadata = metadata
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, tripID, kind, title, startsAt, endsAt, timeZoneID, day
+        case place, cost, notes, participants, orderKey, originSuggestionID, metadata
+    }
+
+    /// Custom decoder so items stored before `participants` existed still load — the field
+    /// simply defaults to empty. Encoding stays synthesized.
+    public init(from decoder: any Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(ItineraryItemID.self, forKey: .id)
+        tripID = try c.decode(TripID.self, forKey: .tripID)
+        kind = try c.decode(ItineraryKind.self, forKey: .kind)
+        title = try c.decode(String.self, forKey: .title)
+        startsAt = try c.decode(Date.self, forKey: .startsAt)
+        endsAt = try c.decodeIfPresent(Date.self, forKey: .endsAt)
+        timeZoneID = try c.decode(String.self, forKey: .timeZoneID)
+        day = try c.decode(CalendarDate.self, forKey: .day)
+        place = try c.decodeIfPresent(PlaceRef.self, forKey: .place)
+        cost = try c.decodeIfPresent(Money.self, forKey: .cost)
+        notes = try c.decode(String.self, forKey: .notes)
+        participants = try c.decodeIfPresent([TravelerID].self, forKey: .participants) ?? []
+        orderKey = try c.decode(LexoRank.self, forKey: .orderKey)
+        originSuggestionID = try c.decodeIfPresent(SuggestionID.self, forKey: .originSuggestionID)
+        metadata = try c.decode(RecordMetadata.self, forKey: .metadata)
     }
 
     public static func merge(_ lhs: ItineraryItem, _ rhs: ItineraryItem) -> ItineraryItem {

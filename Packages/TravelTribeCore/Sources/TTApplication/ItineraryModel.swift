@@ -63,6 +63,8 @@ public struct ItineraryDraft: Sendable {
     public var endsAt: Date?
     public var timeZoneID: String
     public var notes: String
+    /// Tribe members taking part in this item.
+    public var participants: [TravelerID]
 
     // Carried through on edit so unchanged details, cost, and provenance survive.
     var originalKind: ItineraryKind?
@@ -90,6 +92,7 @@ public struct ItineraryDraft: Sendable {
         self.endsAt = startsAt.addingTimeInterval(3_600)
         self.timeZoneID = timeZoneID
         self.notes = ""
+        self.participants = []
     }
 
     /// A draft pre-filled from an existing item, for editing.
@@ -103,6 +106,7 @@ public struct ItineraryDraft: Sendable {
         self.endsAt = item.endsAt
         self.timeZoneID = item.timeZoneID
         self.notes = item.notes
+        self.participants = item.participants
         self.originalKind = item.kind
         self.originalMetadata = item.metadata
         self.cost = item.cost
@@ -136,6 +140,7 @@ public struct ItineraryDraft: Sendable {
             place: place,
             cost: cost,
             notes: notes,
+            participants: participants,
             orderKey: orderKey,
             originSuggestionID: originSuggestionID,
             metadata: metadata

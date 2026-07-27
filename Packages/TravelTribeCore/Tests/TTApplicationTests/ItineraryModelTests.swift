@@ -139,6 +139,28 @@ struct ItineraryModelTests {
         #expect(model.isEmpty)
     }
 
+    @Test("Participants are saved and survive an edit round-trip")
+    func participantsRoundTrip() async {
+        var ids = DeterministicIDs(seed: 8)
+        let tripID: TripID = ids.next()
+        let alice: TravelerID = ids.next()
+        let bob: TravelerID = ids.next()
+        let repo = InMemoryItineraryRepository(observing: tripID)
+        let model = makeModel(repo, tripID: tripID)
+
+        await withRunning(model) {
+            var d = draft(tripID: tripID, day: 10, hour: 9, title: "Colosseum")
+            d.participants = [alice, bob]
+            await model.save(d)
+        }
+        let stored = try! await repo.items(tripID: tripID).first!
+        #expect(Set(stored.participants) == [alice, bob])
+
+        // Editing keeps them unless changed.
+        let edit = ItineraryDraft(editing: stored)
+        #expect(Set(edit.participants) == [alice, bob])
+    }
+
     @Test("Editing to a different type keeps a single item")
     func changeType() async {
         var ids = DeterministicIDs(seed: 7)

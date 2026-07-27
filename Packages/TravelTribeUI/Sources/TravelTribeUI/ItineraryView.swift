@@ -10,6 +10,7 @@ import TTItineraryEngine
 /// overlap in time. All logic lives in `ItineraryModel`; this view only presents it.
 struct ItineraryView: View {
     @Environment(AppEnvironment.self) private var environment
+    @Environment(TribeModel.self) private var tribe
     let tripID: TripID
     let dateRange: CalendarDateRange
     let homeTimeZoneID: String
@@ -71,7 +72,8 @@ struct ItineraryView: View {
                                 } label: {
                                     ItineraryRowView(
                                         item: item,
-                                        hasConflict: model.conflictIDs.contains(item.id)
+                                        hasConflict: model.conflictIDs.contains(item.id),
+                                        goers: goers(for: item)
                                     )
                                 }
                                 .buttonStyle(.plain)
@@ -102,6 +104,12 @@ struct ItineraryView: View {
             timeZoneID: homeTimeZoneID
         )
     }
+
+    /// The tribe members going on an item, in tribe order.
+    private func goers(for item: ItineraryItem) -> [TribeMember] {
+        let ids = Set(item.participants)
+        return tribe.members.filter { ids.contains($0.id) }
+    }
 }
 
 /// Make a draft presentable as a sheet item.
@@ -110,11 +118,12 @@ extension ItineraryDraft: Identifiable {}
 private struct ItineraryRowView: View {
     let item: ItineraryItem
     let hasConflict: Bool
+    let goers: [TribeMember]
 
     var body: some View {
         HStack(alignment: .top, spacing: TTTheme.Spacing.md) {
             Text(item.kind.emoji).font(.title2)
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(item.title).font(.body.weight(.medium))
                 Text(Display.time(item.startsAt, timeZoneID: item.timeZoneID))
                     .font(.caption)
@@ -123,6 +132,9 @@ private struct ItineraryRowView: View {
                     Label(place.name, systemImage: "mappin.and.ellipse")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
+                }
+                if !goers.isEmpty {
+                    goersRow
                 }
             }
             Spacer()
@@ -137,5 +149,22 @@ private struct ItineraryRowView: View {
         }
         .padding(.vertical, 2)
         .contentShape(Rectangle())
+    }
+
+    private var goersRow: some View {
+        HStack(spacing: -6) {
+            ForEach(goers.prefix(5)) { member in
+                TTAvatar(emoji: member.emoji, initials: member.initials, size: 24)
+                    .overlay(Circle().stroke(Color(.systemBackground), lineWidth: 1.5))
+            }
+            if goers.count > 5 {
+                Text("+\(goers.count - 5)")
+                    .font(.caption2)
+                    .foregroundStyle(.secondary)
+                    .padding(.leading, 8)
+            }
+        }
+        .padding(.top, 2)
+        .accessibilityLabel("\(goers.count) going")
     }
 }

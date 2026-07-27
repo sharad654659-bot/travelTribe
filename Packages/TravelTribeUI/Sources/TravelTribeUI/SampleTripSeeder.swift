@@ -71,7 +71,7 @@ enum SampleTripSeeder {
             try await membershipRepository.upsert(membership)
         }
 
-        try await seedItinerary(trip: trip, start: start, into: itineraryRepository, author: you, now: now)
+        try await seedItinerary(trip: trip, start: start, party: party, into: itineraryRepository, author: you, now: now)
         try await seedExpenses(trip: trip, start: start, party: party, payer: you, into: expenseRepository, now: now)
         try await seedChat(trip: trip, mia: mia, leo: leo, into: chatRepository, now: now)
     }
@@ -109,26 +109,29 @@ enum SampleTripSeeder {
     }
 
     private static func seedItinerary(
-        trip: Trip, start: CalendarDate, into repo: any ItineraryRepository,
+        trip: Trip, start: CalendarDate, party: [TravelerID], into repo: any ItineraryRepository,
         author: TravelerID, now: Date
     ) async throws {
         let tz = trip.homeTimeZoneID
+        // A couple of items show a subset going, the rest the whole tribe.
+        let everyone = party
+        let subset = Array(party.prefix(2))
 
-        // (title, kind, dayOffset, hour, minute, place)
-        let items: [(String, ItineraryKind, Int, Int, Int, PlaceRef?)] = [
+        // (title, kind, dayOffset, hour, minute, place, participants)
+        let items: [(String, ItineraryKind, Int, Int, Int, PlaceRef?, [TravelerID])] = [
             ("Flight to Rome", .flight(FlightDetails(airline: "ITA", flightNumber: "AZ601",
                 departureAirport: "JFK", arrivalAirport: "FCO")), 0, 8, 0,
-             PlaceRef(name: "Rome Fiumicino", latitude: 41.8003, longitude: 12.2389)),
+             PlaceRef(name: "Rome Fiumicino", latitude: 41.8003, longitude: 12.2389), everyone),
             ("Hotel Artemide", .lodging(LodgingDetails(propertyName: "Hotel Artemide")),
-             0, 15, 0, PlaceRef(name: "Hotel Artemide", latitude: 41.9038, longitude: 12.4949)),
+             0, 15, 0, PlaceRef(name: "Hotel Artemide", latitude: 41.9038, longitude: 12.4949), everyone),
             ("Colosseum tour", .attraction, 1, 9, 30,
-             PlaceRef(name: "Colosseum", latitude: 41.8902, longitude: 12.4922)),
+             PlaceRef(name: "Colosseum", latitude: 41.8902, longitude: 12.4922), everyone),
             ("Lunch at Roscioli", .restaurant, 1, 13, 0,
-             PlaceRef(name: "Roscioli", latitude: 41.8946, longitude: 12.4718)),
+             PlaceRef(name: "Roscioli", latitude: 41.8946, longitude: 12.4718), subset),
             ("Train to Florence", .train(TransportDetails(operatorName: "Trenitalia", reference: "FR9520")),
-             3, 10, 0, nil),
+             3, 10, 0, nil, everyone),
             ("Uffizi Gallery", .attraction, 4, 10, 0,
-             PlaceRef(name: "Uffizi", latitude: 43.7677, longitude: 11.2554)),
+             PlaceRef(name: "Uffizi", latitude: 43.7677, longitude: 11.2554), subset),
         ]
 
         let ranks = LexoRank.initialRanks(count: items.count)
@@ -147,6 +150,7 @@ enum SampleTripSeeder {
                     timeZoneID: tz,
                     day: start.adding(days: entry.2),
                     place: entry.5,
+                    participants: entry.6,
                     orderKey: ranks[index],
                     metadata: RecordMetadata.created(by: author, at: now)
                 )

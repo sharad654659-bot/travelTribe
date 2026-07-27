@@ -8,6 +8,7 @@ import TTFoundation
 /// Times are entered and composed in the trip's own time zone.
 struct EditItineraryItemView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(TribeModel.self) private var tribe
 
     private let draft: ItineraryDraft
     private let dateRange: CalendarDateRange
@@ -20,6 +21,8 @@ struct EditItineraryItemView: View {
     @State private var endTime: Date
     @State private var hasEnd: Bool
     @State private var notes: String
+    @State private var participants: Set<TravelerID>
+    @State private var didSeedParticipants = false
 
     init(draft: ItineraryDraft, dateRange: CalendarDateRange, onSave: @escaping (ItineraryDraft) -> Void) {
         self.draft = draft
@@ -32,6 +35,7 @@ struct EditItineraryItemView: View {
         _endTime = State(initialValue: draft.endsAt ?? draft.startsAt.addingTimeInterval(3_600))
         _hasEnd = State(initialValue: draft.endsAt != nil)
         _notes = State(initialValue: draft.notes)
+        _participants = State(initialValue: Set(draft.participants))
     }
 
     var body: some View {
@@ -55,6 +59,32 @@ struct EditItineraryItemView: View {
                     }
                 }
 
+                Section {
+                    ForEach(tribe.members) { member in
+                        Button {
+                            toggle(member.id)
+                        } label: {
+                            HStack(spacing: TTTheme.Spacing.md) {
+                                TTAvatar(emoji: member.emoji, initials: member.initials, size: 32)
+                                Text(member.name).foregroundStyle(.primary)
+                                Spacer()
+                                if participants.contains(member.id) {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .foregroundStyle(TTTheme.accent)
+                                } else {
+                                    Image(systemName: "circle")
+                                        .foregroundStyle(.tertiary)
+                                }
+                            }
+                        }
+                        .buttonStyle(.plain)
+                    }
+                } header: {
+                    Text("Who's going")
+                } footer: {
+                    Text("Tap to include tribe members in this plan.")
+                }
+
                 Section("Notes") {
                     TextField("Notes", text: $notes, axis: .vertical)
                         .lineLimit(2...4)
@@ -74,7 +104,20 @@ struct EditItineraryItemView: View {
                         .disabled(title.trimmingCharacters(in: .whitespaces).isEmpty)
                 }
             }
+            .task {
+                // A brand-new plan defaults to the whole tribe going; the user can
+                // deselect anyone. An edited plan keeps its saved participants.
+                guard !didSeedParticipants else { return }
+                didSeedParticipants = true
+                if !draft.isEditing && participants.isEmpty {
+                    participants = Set(tribe.members.map(\.id))
+                }
+            }
         }
+    }
+
+    private func toggle(_ id: TravelerID) {
+        if participants.contains(id) { participants.remove(id) } else { participants.insert(id) }
     }
 
     private var tzCalendar: Calendar {
@@ -109,6 +152,8 @@ struct EditItineraryItemView: View {
         updated.title = title
         updated.type = type
         updated.notes = notes
+        // Keep participants in the tribe's canonical order.
+        updated.participants = tribe.members.map(\.id).filter { participants.contains($0) }
         let startsAt = combine(day: dayDate, time: startTime)
         updated.startsAt = startsAt
         updated.endsAt = hasEnd ? combine(day: dayDate, time: endTime) : nil
