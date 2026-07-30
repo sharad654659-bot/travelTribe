@@ -338,3 +338,110 @@ public actor InMemoryChatRepository: ChatRepository {
         hub.broadcast(ordered(tripID: tripID))
     }
 }
+
+/// In-memory `SuggestionRepository`, for tests and previews.
+///
+/// Votes and comments carry only a `suggestionID`, not a `tripID` (they are inherently
+/// subordinate to a suggestion), so trip-scoped reads first resolve which suggestions
+/// belong to the trip, then filter votes/comments against that set — the same derivation
+/// the SwiftData implementation has to do via a suggestion lookup.
+public actor InMemorySuggestionRepository: SuggestionRepository {
+    private var suggestions: [SuggestionID: Suggestion] = [:]
+    private var votes: [VoteID: Vote] = [:]
+    private var comments: [CommentID: Comment] = [:]
+
+    private let suggestionsHub = StreamHub<[Suggestion]>()
+    private let votesHub = StreamHub<[Vote]>()
+    private let commentsHub = StreamHub<[Comment]>()
+    private let observedTrip: TripID?
+
+    public init(observing: TripID? = nil) {
+        observedTrip = observing
+    }
+
+    public func suggestions(tripID: TripID) throws(RepositoryError) -> [Suggestion] {
+        liveSuggestions(tripID: tripID)
+    }
+
+    public func votes(tripID: TripID) throws(RepositoryError) -> [Vote] {
+        let ids = suggestionIDs(forTrip: tripID)
+        return votes.values
+            .filter { ids.contains($0.suggestionID) && !$0.metadata.isDeleted }
+            .sorted { $0.id < $1.id }
+    }
+
+    public func comments(tripID: TripID) throws(RepositoryError) -> [Comment] {
+        let ids = suggestionIDs(forTrip: tripID)
+        return comments.values
+            .filter { ids.contains($0.suggestionID) && !$0.metadata.isDeleted }
+            .sorted { ($0.metadata.lamport, $0.id) < ($1.metadata.lamport, $1.id) }
+    }
+
+    public func upsert(_ suggestion: Suggestion) throws(RepositoryError) {
+        if let existing = suggestions[suggestion.id] {
+            suggestions[suggestion.id] = Suggestion.merge(existing, suggestion)
+        } else {
+            suggestions[suggestion.id] = suggestion
+        }
+        broadcastSuggestions(suggestion.tripID)
+    }
+
+    public func upsert(_ vote: Vote) throws(RepositoryError) {
+        if let existing = votes[vote.id] {
+            votes[vote.id] = Vote.merge(existing, vote)
+        } else {
+            votes[vote.id] = vote
+        }
+        if let tripID = suggestions[vote.suggestionID]?.tripID {
+            broadcastVotes(tripID)
+        }
+    }
+
+    public func upsert(_ comment: Comment) throws(RepositoryError) {
+        if let existing = comments[comment.id] {
+            comments[comment.id] = Comment.merge(existing, comment)
+        } else {
+            comments[comment.id] = comment
+        }
+        if let tripID = suggestions[comment.suggestionID]?.tripID {
+            broadcastComments(tripID)
+        }
+    }
+
+    public nonisolated func observeSuggestions(tripID: TripID) -> AsyncStream<[Suggestion]> {
+        suggestionsHub.stream(initial: [])
+    }
+
+    public nonisolated func observeVotes(tripID: TripID) -> AsyncStream<[Vote]> {
+        votesHub.stream(initial: [])
+    }
+
+    public nonisolated func observeComments(tripID: TripID) -> AsyncStream<[Comment]> {
+        commentsHub.stream(initial: [])
+    }
+
+    private func suggestionIDs(forTrip tripID: TripID) -> Set<SuggestionID> {
+        Set(suggestions.values.filter { $0.tripID == tripID }.map(\.id))
+    }
+
+    private func liveSuggestions(tripID: TripID) -> [Suggestion] {
+        suggestions.values
+            .filter { $0.tripID == tripID && !$0.metadata.isDeleted }
+            .sorted { $0.id < $1.id }
+    }
+
+    private func broadcastSuggestions(_ tripID: TripID) {
+        guard observedTrip == nil || observedTrip == tripID else { return }
+        suggestionsHub.broadcast(liveSuggestions(tripID: tripID))
+    }
+
+    private func broadcastVotes(_ tripID: TripID) {
+        guard observedTrip == nil || observedTrip == tripID else { return }
+        votesHub.broadcast((try? votes(tripID: tripID)) ?? [])
+    }
+
+    private func broadcastComments(_ tripID: TripID) {
+        guard observedTrip == nil || observedTrip == tripID else { return }
+        commentsHub.broadcast((try? comments(tripID: tripID)) ?? [])
+    }
+}

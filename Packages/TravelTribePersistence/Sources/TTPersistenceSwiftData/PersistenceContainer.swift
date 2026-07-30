@@ -39,4 +39,8 @@ public struct PersistenceContainer: Sendable {
     public func chatRepository() -> any ChatRepository {
         SwiftDataChatRepository(modelContainer: modelContainer)
     }
+
+    public func suggestionRepository() -> any SuggestionRepository {
+        SwiftDataSuggestionRepository(modelContainer: modelContainer)
+    }
 }

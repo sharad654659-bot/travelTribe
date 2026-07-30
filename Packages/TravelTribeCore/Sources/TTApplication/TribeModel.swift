@@ -96,6 +96,20 @@ public final class TribeModel {
         members.first { $0.id == id }?.initials ?? "?"
     }
 
+    /// The current user's own role on this trip.
+    ///
+    /// Defaults to `.owner` when there is no membership record for them — the same
+    /// assumption the rest of the app makes about the single local user in milestone 1
+    /// (there is no accounts/sync backend yet to say otherwise).
+    public var currentUserRole: TripRole {
+        members.first(where: \.isCurrentUser)?.role ?? .owner
+    }
+
+    /// Whether the current user holds `capability` on this trip.
+    public func currentUserHas(_ capability: Capability) -> Bool {
+        Permissions.has(capability, role: currentUserRole)
+    }
+
     /// Whether a member can be removed without orphaning the trip (removing its last owner).
     public func canRemove(_ member: TribeMember) -> Bool {
         if case .success = MembershipInvariants.validateRemoval(memberships: raw, target: member.id) {

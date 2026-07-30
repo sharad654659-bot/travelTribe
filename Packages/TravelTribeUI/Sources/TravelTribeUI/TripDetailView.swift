@@ -31,7 +31,7 @@ struct TripDetailView: View {
                 TabView {
                     Tab("Today", systemImage: "sun.max") {
                         NavigationStack {
-                            DashboardView(tripID: tripID, tripName: tripName)
+                            DashboardView(tripID: tripID, tripName: tripName, onTripDeleted: { dismiss() })
                                 .toolbar { closeButton }
                         }
                     }
@@ -59,8 +59,12 @@ struct TripDetailView: View {
                     }
                     Tab("More", systemImage: "ellipsis.circle") {
                         NavigationStack {
-                            MoreView(tripName: tripName)
-                                .toolbar { closeButton }
+                            MoreView(
+                                tripID: tripID, tripName: tripName,
+                                dateRange: dateRange, homeTimeZoneID: homeTimeZoneID,
+                                baseCurrency: baseCurrency
+                            )
+                            .toolbar { closeButton }
                         }
                     }
                 }

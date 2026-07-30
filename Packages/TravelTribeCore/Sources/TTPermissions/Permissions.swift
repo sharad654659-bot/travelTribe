@@ -41,8 +41,8 @@ public enum Permissions {
 
         case .organizer:
             var caps = Set(Capability.allCases)
-            // Only the owner may destroy the trip or hand over ownership.
-            caps.remove(.tripDelete)
+            // An organizer may delete the trip (they run it day-to-day), but only the
+            // owner may hand ownership to someone else.
             caps.remove(.tripTransferOwnership)
             return caps
 

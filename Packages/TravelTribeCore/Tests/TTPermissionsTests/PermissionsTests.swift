@@ -47,10 +47,10 @@ struct CapabilityGrantTests {
         #expect(Permissions.capabilities(for: .owner) == Set(Capability.allCases))
     }
 
-    @Test("Organizer has everything except deleting or transferring the trip")
+    @Test("Organizer can delete the trip but not transfer ownership")
     func organizerGrants() {
         let caps = Permissions.capabilities(for: .organizer)
-        #expect(!caps.contains(.tripDelete))
+        #expect(caps.contains(.tripDelete))
         #expect(!caps.contains(.tripTransferOwnership))
         #expect(caps.contains(.tripEdit))
         #expect(caps.contains(.expenseEditAny))

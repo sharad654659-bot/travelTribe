@@ -13,6 +13,9 @@ struct DashboardView: View {
     @Environment(TribeModel.self) private var tribe
     let tripID: TripID
     let tripName: String
+    /// Closes the whole trip screen (the fullScreenCover owned by the trip list), for use
+    /// after the trip itself is deleted from within Members.
+    let onTripDeleted: () -> Void
 
     @State private var upcoming: [ItineraryItem] = []
 
@@ -31,7 +34,7 @@ struct DashboardView: View {
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 NavigationLink {
-                    MembersView(tripID: tripID, tripName: tripName)
+                    MembersView(tripID: tripID, tripName: tripName, onTripDeleted: onTripDeleted)
                 } label: {
                     Image(systemName: "person.2")
                 }
@@ -64,7 +67,7 @@ struct DashboardView: View {
 
     private var tribeCard: some View {
         NavigationLink {
-            MembersView(tripID: tripID, tripName: tripName)
+            MembersView(tripID: tripID, tripName: tripName, onTripDeleted: onTripDeleted)
         } label: {
             TTCard {
                 VStack(alignment: .leading, spacing: TTTheme.Spacing.sm) {

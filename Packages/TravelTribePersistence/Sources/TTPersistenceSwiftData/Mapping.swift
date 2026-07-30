@@ -154,10 +154,12 @@ enum Mapping {
         entity.payload = try encoder.encode(suggestion)
     }
 
-    static func entity(from vote: Vote) throws -> VoteEntity {
+    /// `tripID` is not carried by `Vote` itself (a vote is inherently subordinate to its
+    /// suggestion) — the repo resolves it by looking up the suggestion before calling this.
+    static func entity(from vote: Vote, tripID: String) throws -> VoteEntity {
         VoteEntity(
             voteID: vote.id.uuidString,
-            tripID: "",  // votes are keyed by suggestion; trip filled in by the repo
+            tripID: tripID,
             suggestionID: vote.suggestionID.uuidString,
             isDeleted: vote.metadata.isDeleted,
             lamport: Int(vote.metadata.lamport),
@@ -167,6 +169,35 @@ enum Mapping {
 
     static func vote(from entity: VoteEntity) throws -> Vote {
         try decoder.decode(Vote.self, from: entity.payload)
+    }
+
+    static func apply(_ vote: Vote, to entity: VoteEntity) throws {
+        entity.isDeleted = vote.metadata.isDeleted
+        entity.lamport = Int(vote.metadata.lamport)
+        entity.payload = try encoder.encode(vote)
+    }
+
+    // MARK: Comment
+
+    static func entity(from comment: Comment, tripID: String) throws -> CommentEntity {
+        CommentEntity(
+            commentID: comment.id.uuidString,
+            tripID: tripID,
+            suggestionID: comment.suggestionID.uuidString,
+            isDeleted: comment.metadata.isDeleted,
+            lamport: Int(comment.metadata.lamport),
+            payload: try encoder.encode(comment)
+        )
+    }
+
+    static func comment(from entity: CommentEntity) throws -> Comment {
+        try decoder.decode(Comment.self, from: entity.payload)
+    }
+
+    static func apply(_ comment: Comment, to entity: CommentEntity) throws {
+        entity.isDeleted = comment.metadata.isDeleted
+        entity.lamport = Int(comment.metadata.lamport)
+        entity.payload = try encoder.encode(comment)
     }
 
     // MARK: Chat message

@@ -22,6 +22,7 @@ enum SampleTripSeeder {
         expenseRepository: any ExpenseRepository,
         membershipRepository: any MembershipRepository,
         chatRepository: any ChatRepository,
+        suggestionRepository: any SuggestionRepository,
         currentUser: Traveler,
         clock: any TTClock
     ) async throws {
@@ -74,6 +75,62 @@ enum SampleTripSeeder {
         try await seedItinerary(trip: trip, start: start, party: party, into: itineraryRepository, author: you, now: now)
         try await seedExpenses(trip: trip, start: start, party: party, payer: you, into: expenseRepository, now: now)
         try await seedChat(trip: trip, mia: mia, leo: leo, into: chatRepository, now: now)
+        try await seedSuggestions(
+            trip: trip, mia: mia, leo: leo, ava: ava, you: you, into: suggestionRepository, now: now
+        )
+    }
+
+    private static func seedSuggestions(
+        trip: Trip, mia: TravelerID, leo: TravelerID, ava: TravelerID, you: TravelerID,
+        into repo: any SuggestionRepository, now: Date
+    ) async throws {
+        var idSeed = DeterministicIDs(seed: 70_000)
+
+        let gelato = Suggestion(
+            id: idSeed.next(), tripID: trip.id, authorID: mia, kind: .hiddenGem,
+            title: "Gelateria dei Gracchi", details: "Tiny place near the Vatican, incredible pistachio 🍨",
+            estimatedCost: Money(minorUnits: 500, currency: .eur), estimatedDuration: 1_200,
+            place: PlaceRef(name: "Gelateria dei Gracchi, Rome", latitude: 0, longitude: 0),
+            metadata: RecordMetadata.created(by: mia, at: now)
+        )
+        let market = Suggestion(
+            id: idSeed.next(), tripID: trip.id, authorID: leo, kind: .shopping,
+            title: "Campo de' Fiori Market", details: "Morning market for produce and souvenirs",
+            estimatedDuration: 3_600,
+            place: PlaceRef(name: "Campo de' Fiori, Rome", latitude: 0, longitude: 0),
+            metadata: RecordMetadata.created(by: leo, at: now)
+        )
+        let sunset = Suggestion(
+            id: idSeed.next(), tripID: trip.id, authorID: ava, kind: .scenicRoute,
+            title: "Sunset at Gianicolo Hill", details: "Best skyline view in Rome, free!",
+            estimatedDuration: 2_700,
+            metadata: RecordMetadata.created(by: ava, at: now)
+        )
+        for suggestion in [gelato, market, sunset] {
+            try await repo.upsert(suggestion)
+        }
+
+        // A few votes so the board opens with a visible ranking rather than all zeros.
+        let votes: [(SuggestionID, TravelerID, VoteValue)] = [
+            (gelato.id, you, .up), (gelato.id, leo, .up), (gelato.id, ava, .up),
+            (market.id, you, .up),
+            (sunset.id, you, .up), (sunset.id, mia, .up), (sunset.id, leo, .down),
+        ]
+        for (index, entry) in votes.enumerated() {
+            var seed = DeterministicIDs(seed: 71_000 + UInt64(index))
+            let vote = Vote(
+                id: seed.next(), suggestionID: entry.0, travelerID: entry.1, value: entry.2,
+                metadata: RecordMetadata.created(by: entry.1, at: now)
+            )
+            try await repo.upsert(vote)
+        }
+
+        let comment = Comment(
+            id: idSeed.next(), suggestionID: gelato.id, authorID: leo,
+            body: "Yes! Been there before, it's amazing",
+            metadata: RecordMetadata.created(by: leo, at: now)
+        )
+        try await repo.upsert(comment)
     }
 
     private static func seedChat(

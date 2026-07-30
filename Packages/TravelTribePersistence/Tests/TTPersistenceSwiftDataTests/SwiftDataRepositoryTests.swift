@@ -179,3 +179,121 @@ struct SwiftDataTripRepositoryTests {
         #expect(delivered.contains { $0.id == trip.id })
     }
 }
+
+@Suite("SwiftData suggestion repository")
+struct SwiftDataSuggestionRepositoryTests {
+
+    private func sampleSuggestion(tripID: TripID, ids: inout DeterministicIDs) -> Suggestion {
+        let author: TravelerID = ids.next()
+        return Suggestion(
+            id: ids.next(),
+            tripID: tripID,
+            authorID: author,
+            kind: .restaurant,
+            title: "Trattoria da Enzo",
+            details: "Great pasta",
+            estimatedDuration: 5_400,
+            metadata: RecordMetadata.created(by: author, at: Date(timeIntervalSince1970: 1_800_000_000))
+        )
+    }
+
+    @Test("A suggestion round-trips through SwiftData intact")
+    func upsertAndReadBack() async throws {
+        var ids = DeterministicIDs(seed: 20)
+        let tripID: TripID = ids.next()
+        let repo = try PersistenceContainer(inMemory: true).suggestionRepository()
+        let suggestion = sampleSuggestion(tripID: tripID, ids: &ids)
+
+        try await repo.upsert(suggestion)
+        let loaded = try await repo.suggestions(tripID: tripID)
+
+        #expect(loaded.count == 1)
+        #expect(loaded.first == suggestion)
+    }
+
+    @Test("Suggestions are scoped to their trip")
+    func scopedToTrip() async throws {
+        var ids = DeterministicIDs(seed: 21)
+        let tripA: TripID = ids.next()
+        let tripB: TripID = ids.next()
+        let repo = try PersistenceContainer(inMemory: true).suggestionRepository()
+
+        try await repo.upsert(sampleSuggestion(tripID: tripA, ids: &ids))
+        #expect(try await repo.suggestions(tripID: tripB).isEmpty)
+        #expect(try await repo.suggestions(tripID: tripA).count == 1)
+    }
+
+    @Test("A vote round-trips and is scoped to its suggestion's trip, resolved automatically")
+    func voteResolvesTripIDViaSuggestion() async throws {
+        var ids = DeterministicIDs(seed: 22)
+        let tripID: TripID = ids.next()
+        let repo = try PersistenceContainer(inMemory: true).suggestionRepository()
+        let suggestion = sampleSuggestion(tripID: tripID, ids: &ids)
+        try await repo.upsert(suggestion)
+
+        let voter: TravelerID = ids.next()
+        let vote = Vote(
+            id: ids.next(), suggestionID: suggestion.id, travelerID: voter, value: .up,
+            metadata: RecordMetadata.created(by: voter, at: Date(timeIntervalSince1970: 1_800_000_000))
+        )
+        try await repo.upsert(vote)
+
+        let loaded = try await repo.votes(tripID: tripID)
+        #expect(loaded.count == 1)
+        #expect(loaded.first?.value == .up)
+    }
+
+    @Test("Voting on a suggestion that doesn't exist locally fails rather than orphaning a row")
+    func voteOnMissingSuggestionFails() async throws {
+        var ids = DeterministicIDs(seed: 23)
+        let repo = try PersistenceContainer(inMemory: true).suggestionRepository()
+        let ghostSuggestion: SuggestionID = ids.next()
+        let voter: TravelerID = ids.next()
+        let vote = Vote(
+            id: ids.next(), suggestionID: ghostSuggestion, travelerID: voter, value: .up,
+            metadata: RecordMetadata.created(by: voter, at: Date(timeIntervalSince1970: 1_800_000_000))
+        )
+        await #expect(throws: (any Error).self) {
+            try await repo.upsert(vote)
+        }
+    }
+
+    @Test("A comment round-trips and is scoped to its suggestion's trip")
+    func commentResolvesTripIDViaSuggestion() async throws {
+        var ids = DeterministicIDs(seed: 24)
+        let tripID: TripID = ids.next()
+        let repo = try PersistenceContainer(inMemory: true).suggestionRepository()
+        let suggestion = sampleSuggestion(tripID: tripID, ids: &ids)
+        try await repo.upsert(suggestion)
+
+        let author: TravelerID = ids.next()
+        let comment = Comment(
+            id: ids.next(), suggestionID: suggestion.id, authorID: author, body: "Count me in!",
+            metadata: RecordMetadata.created(by: author, at: Date(timeIntervalSince1970: 1_800_000_000))
+        )
+        try await repo.upsert(comment)
+
+        let loaded = try await repo.comments(tripID: tripID)
+        #expect(loaded.count == 1)
+        #expect(loaded.first?.body == "Count me in!")
+    }
+
+    @Test("A stale suggestion upsert does not clobber a newer one")
+    func mergeKeepsNewer() async throws {
+        var ids = DeterministicIDs(seed: 25)
+        let tripID: TripID = ids.next()
+        let repo = try PersistenceContainer(inMemory: true).suggestionRepository()
+        var suggestion = sampleSuggestion(tripID: tripID, ids: &ids)
+
+        suggestion.metadata.lamport = 5
+        suggestion.title = "Newer"
+        try await repo.upsert(suggestion)
+
+        var stale = suggestion
+        stale.metadata.lamport = 2
+        stale.title = "Older"
+        try await repo.upsert(stale)
+
+        #expect(try await repo.suggestions(tripID: tripID).first?.title == "Newer")
+    }
+}

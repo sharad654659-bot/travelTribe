@@ -2,18 +2,24 @@ import SwiftUI
 import TTApplication
 import TTDesignSystem
 import TTDomain
+import TTPermissions
 
 /// Manage a trip's tribe: see everyone, add a new member (name, role, phone), message a
 /// member on WhatsApp, or remove one. Backed by the shared `TribeModel`, so changes here
 /// ripple through the rest of the trip immediately.
 struct MembersView: View {
+    @Environment(AppEnvironment.self) private var environment
     @Environment(TribeModel.self) private var tribe
     @Environment(\.openURL) private var openURL
     let tripID: TripID
     let tripName: String
+    /// Closes the whole trip screen once the trip itself has been deleted.
+    let onTripDeleted: () -> Void
 
     @State private var showingAdd = false
     @State private var showingInvite = false
+    @State private var showingDeleteConfirm = false
+    @State private var isDeleting = false
 
     var body: some View {
         List {
@@ -57,6 +63,21 @@ struct MembersView: View {
                         }
                 }
             }
+
+            if tribe.currentUserHas(.tripDelete) {
+                Section {
+                    Button(role: .destructive) {
+                        showingDeleteConfirm = true
+                    } label: {
+                        Label("Delete Trip", systemImage: "trash")
+                    }
+                    .disabled(isDeleting)
+                } header: {
+                    Text("Danger Zone")
+                } footer: {
+                    Text("Permanently deletes \(tripName) for everyone. This can't be undone.")
+                }
+            }
         }
         .navigationTitle("Travel Tribe")
         .navigationBarTitleDisplayMode(.inline)
@@ -78,11 +99,34 @@ struct MembersView: View {
         .sheet(isPresented: $showingInvite) {
             InviteView(tripID: tripID, tripName: tripName)
         }
+        .confirmationDialog(
+            "Delete \(tripName)?",
+            isPresented: $showingDeleteConfirm,
+            titleVisibility: .visible
+        ) {
+            Button("Delete Trip", role: .destructive) {
+                Task { await deleteTrip() }
+            }
+        } message: {
+            Text("This removes the trip, its itinerary, expenses, and chat for everyone. This can't be undone.")
+        }
     }
 
     private func whatsAppURL(for member: TribeMember) -> URL? {
         guard !member.isCurrentUser, let link = member.whatsAppURLString else { return nil }
         return URL(string: link)
+    }
+
+    private func deleteTrip() async {
+        isDeleting = true
+        do {
+            try await environment.tripRepository.softDelete(
+                id: tripID, by: environment.currentUser.id, at: environment.clock.now
+            )
+            onTripDeleted()
+        } catch {
+            isDeleting = false
+        }
     }
 }
 

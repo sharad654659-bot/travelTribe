@@ -1,14 +1,20 @@
 import SwiftUI
 import TTDesignSystem
+import TTDomain
+import TTFoundation
 
 /// The "More" tab: a grid of the feature areas not yet built for milestone 1, each opening
-/// a styled placeholder. This keeps every area from the product vision visible and
-/// navigable, so the shape of the whole app is legible even before each is implemented.
+/// a styled placeholder — plus Suggestions, which is fully built and gets a real screen.
+/// This keeps every area from the product vision visible and navigable, so the shape of
+/// the whole app is legible even before each placeholder is implemented.
 struct MoreView: View {
+    let tripID: TripID
     let tripName: String
+    let dateRange: CalendarDateRange
+    let homeTimeZoneID: String
+    let baseCurrency: Currency
 
     private let features: [PlaceholderFeature] = [
-        .init(emoji: "🗳️", title: "Suggestions", detail: "Propose places and vote them onto the itinerary together."),
         .init(emoji: "🔐", title: "Travel Vault", detail: "Encrypted boarding passes, passports, and reservations, offline."),
         .init(emoji: "📸", title: "Photo Gallery", detail: "A shared album everyone contributes to, grouped by place and face."),
         .init(emoji: "📔", title: "Experience Journal", detail: "Capture memories with photos, ratings, and location."),
@@ -24,6 +30,19 @@ struct MoreView: View {
         // Lives inside the trip's TabView / shared navigation stack — no inner stack.
         ScrollView {
             LazyVGrid(columns: columns, spacing: TTTheme.Spacing.md) {
+                NavigationLink {
+                    SuggestionsView(
+                        tripID: tripID, dateRange: dateRange,
+                        homeTimeZoneID: homeTimeZoneID, baseCurrency: baseCurrency
+                    )
+                } label: {
+                    FeatureTile(feature: PlaceholderFeature(
+                        emoji: "🗳️", title: "Suggestions",
+                        detail: "Propose places and vote them onto the itinerary together."
+                    ))
+                }
+                .buttonStyle(.plain)
+
                 ForEach(features) { feature in
                     NavigationLink {
                         PlaceholderDetailView(feature: feature)

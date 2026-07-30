@@ -83,10 +83,16 @@ public protocol ItineraryRepository: Sendable {
 public protocol SuggestionRepository: Sendable {
     func suggestions(tripID: TripID) async throws(RepositoryError) -> [Suggestion]
     func votes(tripID: TripID) async throws(RepositoryError) -> [Vote]
+    /// All comments across every suggestion in the trip. Trip-scoped like `votes`, so one
+    /// live subscription covers the whole suggestion board rather than one stream per
+    /// suggestion; the model groups them by `suggestionID` client-side.
+    func comments(tripID: TripID) async throws(RepositoryError) -> [Comment]
     func upsert(_ suggestion: Suggestion) async throws(RepositoryError)
     func upsert(_ vote: Vote) async throws(RepositoryError)
+    func upsert(_ comment: Comment) async throws(RepositoryError)
     func observeSuggestions(tripID: TripID) -> AsyncStream<[Suggestion]>
     func observeVotes(tripID: TripID) -> AsyncStream<[Vote]>
+    func observeComments(tripID: TripID) -> AsyncStream<[Comment]>
 }
 
 public protocol ChatRepository: Sendable {

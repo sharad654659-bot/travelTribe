@@ -30,6 +30,9 @@ public final class AppEnvironment {
     /// One chat repository instance per trip, cached for the same live-broadcast reason.
     private var chatRepositories: [TripID: any ChatRepository] = [:]
 
+    /// One suggestion repository instance per trip, cached for the same live-broadcast reason.
+    private var suggestionRepositories: [TripID: any SuggestionRepository] = [:]
+
     /// The signed-in traveller. Milestone 1 has a single local identity; accounts and
     /// invitations arrive with the sync backend.
     public let currentUser: Traveler
@@ -71,6 +74,7 @@ public final class AppEnvironment {
                 expenseRepository: expenseRepository(for: SampleTripSeeder.tripID),
                 membershipRepository: membershipRepository,
                 chatRepository: chatRepository(for: SampleTripSeeder.tripID),
+                suggestionRepository: suggestionRepository(for: SampleTripSeeder.tripID),
                 currentUser: currentUser,
                 clock: clock
             )
@@ -92,6 +96,14 @@ public final class AppEnvironment {
         if let existing = chatRepositories[tripID] { return existing }
         let repo = container.chatRepository()
         chatRepositories[tripID] = repo
+        return repo
+    }
+
+    /// The shared suggestion repository for a trip, created once and reused.
+    public func suggestionRepository(for tripID: TripID) -> any SuggestionRepository {
+        if let existing = suggestionRepositories[tripID] { return existing }
+        let repo = container.suggestionRepository()
+        suggestionRepositories[tripID] = repo
         return repo
     }
 }
