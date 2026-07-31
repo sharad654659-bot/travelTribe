@@ -1,0 +1,65 @@
+/**
+ * Design tokens — a direct 1:1 port of Theme.swift's TTTheme enum. Everything visual
+ * routes through these custom properties so the look stays consistent and can be
+ * retuned in one place, and so light/dark mode fall out of the media query rather than
+ * being hardcoded per component.
+ */
+:root {
+  /* Brand colour — a warm travel-poster coral, used for primary actions and selection. */
+  --tt-accent: #f56b57;
+  --tt-accent-secondary: #3d85c7;
+  --tt-success: #4db078;
+  --tt-warning: #f2b33d;
+
+  /* A sky-to-sunset gradient for hero surfaces (trip covers, empty states). */
+  --tt-hero-gradient: linear-gradient(135deg, #fa8f61 0%, #9e66c7 100%);
+
+  /* Spacing — an 8pt grid. */
+  --tt-space-xs: 4px;
+  --tt-space-sm: 8px;
+  --tt-space-md: 16px;
+  --tt-space-lg: 24px;
+  --tt-space-xl: 32px;
+
+  /* Corner radii. */
+  --tt-radius-small: 8px;
+  --tt-radius-medium: 14px;
+  --tt-radius-large: 22px;
+
+  /* Semantic surface/text colours — the part the Swift side gets for free from
+   * SwiftUI's system palette, so it's spelled out explicitly here instead. */
+  --tt-bg: #f7f7f9;
+  --tt-surface: #ffffff;
+  --tt-surface-secondary: #f0f0f3;
+  --tt-text: #16161a;
+  --tt-text-secondary: #6b6b76;
+  --tt-border: #e2e2e8;
+}
+
+:root[data-theme='dark'] {
+  --tt-bg: #0f0f12;
+  --tt-surface: #1c1c22;
+  --tt-surface-secondary: #26262e;
+  --tt-text: #f5f5f7;
+  --tt-text-secondary: #9a9aa4;
+  --tt-border: #333340;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --tt-bg: #0f0f12;
+    --tt-surface: #1c1c22;
+    --tt-surface-secondary: #26262e;
+    --tt-text: #f5f5f7;
+    --tt-text-secondary: #9a9aa4;
+    --tt-border: #333340;
+  }
+}
+
+/** Positive balance (owed to you) vs negative (you owe), for money displays. */
+.tt-balance-positive {
+  color: var(--tt-success);
+}
+.tt-balance-negative {
+  color: var(--tt-accent);
+}

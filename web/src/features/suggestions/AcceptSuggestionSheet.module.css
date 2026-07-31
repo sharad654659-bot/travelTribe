@@ -1,0 +1,57 @@
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 10;
+}
+
+.modal {
+  background: var(--tt-surface);
+  width: 100%;
+  max-width: 480px;
+  border-radius: var(--tt-radius-large) var(--tt-radius-large) 0 0;
+  padding: var(--tt-space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-space-md);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field label {
+  font-size: 0.8rem;
+  color: var(--tt-text-secondary);
+  font-weight: 600;
+}
+
+.field input,
+.field select {
+  font: inherit;
+  padding: var(--tt-space-sm);
+  border-radius: var(--tt-radius-small);
+  border: 1px solid var(--tt-border);
+  background: var(--tt-bg);
+  color: var(--tt-text);
+}
+
+.modalActions {
+  display: flex;
+  gap: var(--tt-space-sm);
+  margin-top: var(--tt-space-sm);
+}
+
+.cancelButton {
+  flex: 1;
+  padding: var(--tt-space-md);
+  border-radius: var(--tt-radius-medium);
+  border: 1px solid var(--tt-border);
+  background: none;
+  cursor: pointer;
+}

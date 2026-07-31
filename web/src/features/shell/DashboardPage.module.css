@@ -1,0 +1,75 @@
+.hero {
+  margin: var(--tt-space-md);
+  border-radius: var(--tt-radius-large);
+  background: var(--tt-hero-gradient);
+  color: white;
+  padding: var(--tt-space-lg) var(--tt-space-md);
+}
+
+.tripName {
+  font-size: 1.4rem;
+  font-weight: 800;
+}
+
+.status {
+  opacity: 0.9;
+  margin-top: 4px;
+}
+
+.section {
+  padding: 0 var(--tt-space-md) var(--tt-space-md);
+}
+
+.sectionHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: var(--tt-space-sm);
+}
+
+.sectionTitle {
+  font-size: 1.1rem;
+  font-weight: 700;
+}
+
+.tribeRow {
+  display: flex;
+  gap: var(--tt-space-md);
+  overflow-x: auto;
+}
+
+.tribeMember {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  text-decoration: none;
+  color: var(--tt-text);
+  font-size: 0.8rem;
+}
+
+.upNextItem {
+  display: flex;
+  align-items: center;
+  gap: var(--tt-space-md);
+  padding: var(--tt-space-sm) 0;
+  border-bottom: 1px solid var(--tt-border);
+}
+
+.upNextEmoji {
+  font-size: 1.5rem;
+}
+
+.upNextTitle {
+  font-weight: 600;
+}
+
+.upNextTime {
+  color: var(--tt-text-secondary);
+  font-size: 0.85rem;
+}
+
+.linkTitle {
+  text-decoration: none;
+  color: inherit;
+}

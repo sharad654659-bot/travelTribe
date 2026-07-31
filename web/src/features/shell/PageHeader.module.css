@@ -1,0 +1,37 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--tt-space-md) var(--tt-space-md) 0;
+}
+
+.back {
+  color: var(--tt-accent);
+  text-decoration: none;
+  font-size: 0.95rem;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+
+.title {
+  font-size: 1.9rem;
+  font-weight: 800;
+  padding: var(--tt-space-sm) var(--tt-space-md) var(--tt-space-md);
+}
+
+.titleRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: var(--tt-space-md);
+}
+
+.action {
+  color: var(--tt-accent);
+  background: none;
+  border: none;
+  font-size: 1.4rem;
+  cursor: pointer;
+  padding: var(--tt-space-xs) var(--tt-space-sm);
+}

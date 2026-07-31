@@ -1,0 +1,31 @@
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--tt-space-md);
+  padding: var(--tt-space-md);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-space-sm);
+  padding: var(--tt-space-md);
+  border-radius: var(--tt-radius-medium);
+  background: var(--tt-surface-secondary);
+  text-decoration: none;
+  color: var(--tt-text);
+  min-height: 150px;
+}
+
+.emoji {
+  font-size: 2.2rem;
+}
+
+.tileTitle {
+  font-weight: 700;
+}
+
+.tileDetail {
+  font-size: 0.8rem;
+  color: var(--tt-text-secondary);
+}

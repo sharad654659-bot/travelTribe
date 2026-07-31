@@ -1,0 +1,15 @@
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  padding: var(--tt-space-xs) var(--tt-space-sm);
+  border-radius: 999px;
+  white-space: nowrap;
+}
+
+.icon {
+  display: inline-flex;
+  font-size: 0.9em;
+}

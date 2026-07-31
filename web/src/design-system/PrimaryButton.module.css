@@ -1,0 +1,22 @@
+.button {
+  font: inherit;
+  font-weight: 600;
+  color: white;
+  width: 100%;
+  padding: var(--tt-space-md) var(--tt-space-lg);
+  border: none;
+  border-radius: var(--tt-radius-medium);
+  background: var(--tt-accent);
+  cursor: pointer;
+  transition: opacity 0.15s ease-out, transform 0.15s ease-out;
+}
+
+.button:active:not(:disabled) {
+  opacity: 0.85;
+  transform: scale(0.98);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}

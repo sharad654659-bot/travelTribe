@@ -1,0 +1,71 @@
+.section {
+  padding: 0 var(--tt-space-md) var(--tt-space-md);
+}
+
+.sectionTitle {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--tt-text-secondary);
+  text-transform: uppercase;
+  margin-bottom: var(--tt-space-sm);
+}
+
+.card {
+  background: var(--tt-surface-secondary);
+  border-radius: var(--tt-radius-medium);
+  overflow: hidden;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--tt-space-md);
+  padding: var(--tt-space-sm) var(--tt-space-md);
+  border-bottom: 1px solid var(--tt-border);
+}
+
+.row:last-child {
+  border-bottom: none;
+}
+
+.rowTitle {
+  font-weight: 600;
+  flex: 1;
+}
+
+.rowMeta {
+  color: var(--tt-text-secondary);
+  font-size: 0.85rem;
+}
+
+.amountPositive {
+  color: var(--tt-success);
+  font-weight: 700;
+}
+.amountNegative {
+  color: var(--tt-accent);
+  font-weight: 700;
+}
+
+.settleRow {
+  display: flex;
+  align-items: center;
+  gap: var(--tt-space-sm);
+  padding: var(--tt-space-sm) var(--tt-space-md);
+  border-bottom: 1px solid var(--tt-border);
+}
+.settleRow:last-child {
+  border-bottom: none;
+}
+
+.addButton {
+  background: none;
+  border: none;
+  color: var(--tt-accent);
+  font-size: 1.6rem;
+  cursor: pointer;
+}
+
+.emoji {
+  font-size: 1.4rem;
+}

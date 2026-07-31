@@ -1,0 +1,60 @@
+.messages {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-space-sm);
+  padding: var(--tt-space-md);
+}
+
+.bubbleRow {
+  display: flex;
+}
+
+.bubbleRowMine {
+  justify-content: flex-end;
+}
+
+.bubble {
+  max-width: 75%;
+  padding: var(--tt-space-sm) var(--tt-space-md);
+  border-radius: var(--tt-radius-medium);
+  background: var(--tt-surface-secondary);
+}
+
+.bubbleMine {
+  background: var(--tt-accent);
+  color: white;
+}
+
+.bubbleAuthor {
+  font-size: 0.75rem;
+  font-weight: 700;
+  margin-bottom: 2px;
+  opacity: 0.8;
+}
+
+.composer {
+  display: flex;
+  gap: var(--tt-space-sm);
+  padding: var(--tt-space-md);
+  border-top: 1px solid var(--tt-border);
+}
+
+.composer input {
+  flex: 1;
+  font: inherit;
+  padding: var(--tt-space-sm) var(--tt-space-md);
+  border-radius: 999px;
+  border: 1px solid var(--tt-border);
+  background: var(--tt-surface-secondary);
+}
+
+.sendButton {
+  background: var(--tt-accent);
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  cursor: pointer;
+  font-size: 1.1rem;
+}

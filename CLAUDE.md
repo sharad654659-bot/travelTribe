@@ -74,6 +74,56 @@ xcodebuild -project App/TravelTribe.xcodeproj -scheme TravelTribe \
 
 Test counts at milestone 1: 171 core + 8 persistence, all green.
 
+## Web version (`web/`)
+
+A from-scratch React + TypeScript port living in `web/`, sibling to `App/` and `Packages/`,
+with full feature parity: Trips, Itinerary, Expenses (all 4 split methods), Collaborative
+Planning (suggestions/voting/comments/accept-to-itinerary), Chat, and the placeholder "More"
+grid. Persistence is browser-local only (IndexedDB via Dexie) — no backend, no accounts,
+matching the native app's own local-first design at this milestone. It is a hand-ported
+reimplementation, not a shared codebase — Swift and TypeScript don't share a compiler, so
+every invariant (Int64-style money as `bigint`, deterministic splits, ledger-currency
+splitting, snapshotted exchange rates) is re-verified by its own Vitest suite rather than
+inherited.
+
+```
+web/
+  src/core/            # ~ TravelTribeCore — zero React/DOM imports, pure TS, Vitest-only
+  src/data/            # ~ TravelTribePersistence — Dexie schema + repositories + seeder
+  src/app/             # ~ TTApplication — hooks wrapping data/+core/ into React state
+  src/design-system/   # ~ TTDesignSystem — tokens.css + 5 components
+  src/features/        # ~ TravelTribeUI — screens (trips, shell, itinerary, expenses,
+                       #   suggestions, members, chat, more)
+  scripts/verify.sh    # Fast loop: core-purity grep guard + tsc -b --noEmit + vitest run src/core
+```
+
+Fast pure-core loop (no browser, mirrors the native `scripts/verify.sh`):
+
+```bash
+cd web && ./scripts/verify.sh
+```
+
+Full suite + production build:
+
+```bash
+cd web && npx vitest run && npm run build
+```
+
+Dev server (also wired up as the `web-dev` launch config for the Browser MCP tool):
+
+```bash
+cd web && npm run dev
+```
+
+Test count: 182, all green. Production build: 423 modules, clean.
+
+Known gotchas worth knowing before touching this code:
+- `TTID` is a plain `{high, low}` bigint object, not structurally comparable via `===` —
+  always use `compareTTID()` for equality/ordering and `ttidKey()` only for Map/Set keys.
+- React Router relative paths (`to=".."`) misbehave both at index routes and for routes
+  registered as flat siblings rather than truly nested — this codebase uses absolute paths
+  (`` `/trips/${ttidToString(tripID)}/...` ``) everywhere instead.
+
 ## What's next (not yet built)
 
 The 17 placeholder areas in the "More" tab — Group Chat, Suggestions (voting UI; the

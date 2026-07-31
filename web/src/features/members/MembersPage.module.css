@@ -1,0 +1,89 @@
+.section {
+  padding: 0 var(--tt-space-md) var(--tt-space-md);
+}
+
+.sectionTitle {
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--tt-text-secondary);
+  text-transform: uppercase;
+  margin: var(--tt-space-md) 0 var(--tt-space-sm);
+}
+
+.card {
+  background: var(--tt-surface-secondary);
+  border-radius: var(--tt-radius-medium);
+  overflow: hidden;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--tt-space-md);
+  padding: var(--tt-space-sm) var(--tt-space-md);
+  border-bottom: 1px solid var(--tt-border);
+}
+.row:last-child {
+  border-bottom: none;
+}
+
+.name {
+  font-weight: 600;
+}
+
+.role {
+  color: var(--tt-text-secondary);
+  font-size: 0.85rem;
+}
+
+.crown {
+  margin-left: 4px;
+}
+
+.removeButton {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: var(--tt-accent);
+  cursor: pointer;
+  font-size: 0.85rem;
+}
+
+.dangerZone {
+  color: var(--tt-accent);
+}
+
+.deleteButton {
+  width: 100%;
+  background: var(--tt-surface-secondary);
+  border: none;
+  color: var(--tt-accent);
+  padding: var(--tt-space-md);
+  border-radius: var(--tt-radius-medium);
+  font-weight: 700;
+  cursor: pointer;
+  text-align: left;
+}
+
+.footerNote {
+  color: var(--tt-text-secondary);
+  font-size: 0.8rem;
+  margin-top: var(--tt-space-sm);
+}
+
+.addForm {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-space-sm);
+  margin-top: var(--tt-space-sm);
+}
+
+.addForm input,
+.addForm select {
+  font: inherit;
+  padding: var(--tt-space-sm);
+  border-radius: var(--tt-radius-small);
+  border: 1px solid var(--tt-border);
+  background: var(--tt-bg);
+  color: var(--tt-text);
+}

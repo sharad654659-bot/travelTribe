@@ -1,0 +1,144 @@
+.container {
+  padding: var(--tt-space-md);
+}
+
+.header {
+  display: flex;
+  gap: var(--tt-space-md);
+  align-items: flex-start;
+}
+
+.emoji {
+  font-size: 2.5rem;
+}
+
+.title {
+  font-size: 1.3rem;
+  font-weight: 800;
+}
+
+.subtitle {
+  color: var(--tt-text-secondary);
+  font-size: 0.85rem;
+}
+
+.details {
+  margin-top: var(--tt-space-md);
+}
+
+.metaRow {
+  display: flex;
+  gap: var(--tt-space-sm);
+  margin-top: var(--tt-space-md);
+}
+
+.mapButtons {
+  display: flex;
+  gap: var(--tt-space-md);
+  margin-top: var(--tt-space-md);
+}
+
+.mapButtons a {
+  color: var(--tt-accent);
+  text-decoration: none;
+}
+
+.voteRow {
+  display: flex;
+  align-items: center;
+  gap: var(--tt-space-md);
+  margin-top: var(--tt-space-lg);
+}
+
+.voteButton {
+  border: 1px solid var(--tt-border);
+  border-radius: var(--tt-radius-medium);
+  background: var(--tt-surface);
+  padding: var(--tt-space-sm) var(--tt-space-md);
+  cursor: pointer;
+  font: inherit;
+}
+
+.voteActiveUp {
+  color: var(--tt-success);
+  border-color: var(--tt-success);
+}
+.voteActiveDown {
+  color: var(--tt-accent);
+  border-color: var(--tt-accent);
+}
+
+.decisionRow {
+  display: flex;
+  gap: var(--tt-space-sm);
+  margin-top: var(--tt-space-lg);
+}
+
+.decisionRow button {
+  flex: 1;
+  padding: var(--tt-space-md);
+  border-radius: var(--tt-radius-medium);
+  border: none;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+
+.acceptButton {
+  background: var(--tt-success);
+  color: white;
+}
+.saveButton {
+  background: var(--tt-surface-secondary);
+}
+.rejectButton {
+  background: color-mix(in srgb, var(--tt-accent) 15%, transparent);
+  color: var(--tt-accent);
+}
+
+.statusBadge {
+  margin-top: var(--tt-space-lg);
+  font-weight: 700;
+}
+
+.commentsSection {
+  margin-top: var(--tt-space-xl);
+  border-top: 1px solid var(--tt-border);
+  padding-top: var(--tt-space-md);
+}
+
+.comment {
+  padding: var(--tt-space-sm) 0;
+}
+
+.commentAuthor {
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.composer {
+  display: flex;
+  gap: var(--tt-space-sm);
+  padding: var(--tt-space-md);
+  border-top: 1px solid var(--tt-border);
+}
+
+.composer input {
+  flex: 1;
+  font: inherit;
+  padding: var(--tt-space-sm) var(--tt-space-md);
+  border-radius: 999px;
+  border: 1px solid var(--tt-border);
+  background: var(--tt-surface-secondary);
+}
+
+.sendButton {
+  background: var(--tt-accent);
+  color: white;
+  border: none;
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+  cursor: pointer;
+  font-size: 1.1rem;
+}

@@ -1,0 +1,5 @@
+.card {
+  padding: var(--tt-space-md);
+  background: var(--tt-surface-secondary);
+  border-radius: var(--tt-radius-medium);
+}

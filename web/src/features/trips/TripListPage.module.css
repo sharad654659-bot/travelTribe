@@ -1,0 +1,154 @@
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--tt-space-md);
+}
+
+.title {
+  font-size: 1.9rem;
+  font-weight: 800;
+}
+
+.addButton {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: none;
+  background: var(--tt-accent);
+  color: white;
+  font-size: 1.4rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-space-md);
+  padding: 0 var(--tt-space-md) var(--tt-space-md);
+}
+
+.card {
+  display: block;
+  text-decoration: none;
+  border-radius: var(--tt-radius-large);
+  overflow: hidden;
+  background: var(--tt-surface);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+}
+
+.hero {
+  background: var(--tt-hero-gradient);
+  color: white;
+  padding: var(--tt-space-lg) var(--tt-space-md);
+}
+
+.tripName {
+  font-size: 1.3rem;
+  font-weight: 800;
+  margin-bottom: 4px;
+}
+
+.destinations {
+  opacity: 0.9;
+  font-size: 0.9rem;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--tt-space-sm) var(--tt-space-md);
+  background: var(--tt-surface-secondary);
+  color: var(--tt-text-secondary);
+  font-size: 0.85rem;
+}
+
+.statusChip {
+  font-weight: 700;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.statusUnderway {
+  color: var(--tt-success);
+  background: color-mix(in srgb, var(--tt-success) 15%, transparent);
+}
+.statusUpcoming {
+  color: var(--tt-accent);
+  background: color-mix(in srgb, var(--tt-accent) 15%, transparent);
+}
+.statusCompleted {
+  color: var(--tt-text-secondary);
+  background: var(--tt-border);
+}
+
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 10;
+}
+
+.modal {
+  background: var(--tt-surface);
+  width: 100%;
+  max-width: 480px;
+  border-radius: var(--tt-radius-large) var(--tt-radius-large) 0 0;
+  padding: var(--tt-space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-space-md);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field label {
+  font-size: 0.8rem;
+  color: var(--tt-text-secondary);
+  font-weight: 600;
+}
+
+.field input,
+.field select,
+.field textarea {
+  font: inherit;
+  padding: var(--tt-space-sm);
+  border-radius: var(--tt-radius-small);
+  border: 1px solid var(--tt-border);
+  background: var(--tt-bg);
+  color: var(--tt-text);
+}
+
+.row {
+  display: flex;
+  gap: var(--tt-space-md);
+}
+.row > * {
+  flex: 1;
+}
+
+.modalActions {
+  display: flex;
+  gap: var(--tt-space-sm);
+  margin-top: var(--tt-space-sm);
+}
+
+.cancelButton {
+  flex: 1;
+  padding: var(--tt-space-md);
+  border-radius: var(--tt-radius-medium);
+  border: 1px solid var(--tt-border);
+  background: none;
+  cursor: pointer;
+}

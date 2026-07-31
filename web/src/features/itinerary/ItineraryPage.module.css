@@ -1,0 +1,145 @@
+.dayHeader {
+  padding: var(--tt-space-sm) var(--tt-space-md);
+  font-weight: 700;
+  color: var(--tt-text-secondary);
+  font-size: 0.85rem;
+  text-transform: uppercase;
+}
+
+.row {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--tt-space-md);
+  padding: var(--tt-space-sm) var(--tt-space-md);
+  border-bottom: 1px solid var(--tt-border);
+  cursor: pointer;
+  background: none;
+  border-left: none;
+  border-right: none;
+  border-top: none;
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+}
+
+.emoji {
+  font-size: 1.5rem;
+}
+
+.rowTitle {
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.rowMeta {
+  color: var(--tt-text-secondary);
+  font-size: 0.85rem;
+}
+
+.conflictBadge {
+  color: var(--tt-warning);
+}
+
+.deleteButton {
+  margin-left: auto;
+  background: none;
+  border: none;
+  color: var(--tt-text-secondary);
+  cursor: pointer;
+  font-size: 1.1rem;
+}
+
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 10;
+}
+
+.modal {
+  background: var(--tt-surface);
+  width: 100%;
+  max-width: 480px;
+  border-radius: var(--tt-radius-large) var(--tt-radius-large) 0 0;
+  padding: var(--tt-space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-space-md);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field label {
+  font-size: 0.8rem;
+  color: var(--tt-text-secondary);
+  font-weight: 600;
+}
+
+.field input,
+.field select,
+.field textarea {
+  font: inherit;
+  padding: var(--tt-space-sm);
+  border-radius: var(--tt-radius-small);
+  border: 1px solid var(--tt-border);
+  background: var(--tt-bg);
+  color: var(--tt-text);
+}
+
+.row2 {
+  display: flex;
+  gap: var(--tt-space-md);
+}
+.row2 > * {
+  flex: 1;
+}
+
+.participantsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tt-space-sm);
+}
+
+.participantChip {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--tt-border);
+  cursor: pointer;
+  background: none;
+  font: inherit;
+}
+
+.participantChipActive {
+  border-color: var(--tt-accent);
+  background: color-mix(in srgb, var(--tt-accent) 12%, transparent);
+}
+
+.modalActions {
+  display: flex;
+  gap: var(--tt-space-sm);
+  margin-top: var(--tt-space-sm);
+}
+
+.cancelButton {
+  flex: 1;
+  padding: var(--tt-space-md);
+  border-radius: var(--tt-radius-medium);
+  border: 1px solid var(--tt-border);
+  background: none;
+  cursor: pointer;
+}

@@ -1,0 +1,151 @@
+.modalOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0, 0, 0, 0.4);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  z-index: 10;
+}
+
+.modal {
+  background: var(--tt-surface);
+  width: 100%;
+  max-width: 480px;
+  border-radius: var(--tt-radius-large) var(--tt-radius-large) 0 0;
+  padding: var(--tt-space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-space-md);
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field label {
+  font-size: 0.8rem;
+  color: var(--tt-text-secondary);
+  font-weight: 600;
+}
+
+.row2 {
+  display: flex;
+  gap: var(--tt-space-md);
+}
+.row2 > * {
+  flex: 1;
+}
+
+.field input,
+.field select,
+.field textarea {
+  font: inherit;
+  padding: var(--tt-space-sm);
+  border-radius: var(--tt-radius-small);
+  border: 1px solid var(--tt-border);
+  background: var(--tt-bg);
+  color: var(--tt-text);
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--tt-surface-secondary);
+  border-radius: var(--tt-radius-small);
+  padding: 3px;
+}
+
+.tab {
+  flex: 1;
+  padding: 6px;
+  text-align: center;
+  border-radius: 6px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 0.85rem;
+  font: inherit;
+}
+
+.tabActive {
+  background: var(--tt-surface);
+  font-weight: 700;
+}
+
+.participantsRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tt-space-sm);
+}
+
+.participantRow {
+  display: flex;
+  align-items: center;
+  gap: var(--tt-space-sm);
+  padding: 4px 0;
+}
+
+.participantRow input[type='number'] {
+  width: 90px;
+  font: inherit;
+  padding: 4px 8px;
+  border-radius: var(--tt-radius-small);
+  border: 1px solid var(--tt-border);
+  background: var(--tt-bg);
+  color: var(--tt-text);
+}
+
+.participantName {
+  flex: 1;
+}
+
+.lineItem {
+  border: 1px solid var(--tt-border);
+  border-radius: var(--tt-radius-small);
+  padding: var(--tt-space-sm);
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-space-sm);
+}
+
+.smallButton {
+  background: none;
+  border: 1px solid var(--tt-border);
+  border-radius: var(--tt-radius-small);
+  padding: 6px 10px;
+  cursor: pointer;
+  font: inherit;
+  align-self: flex-start;
+}
+
+.preview {
+  background: var(--tt-surface-secondary);
+  border-radius: var(--tt-radius-small);
+  padding: var(--tt-space-sm);
+  font-size: 0.85rem;
+}
+
+.error {
+  color: var(--tt-accent);
+  font-size: 0.85rem;
+}
+
+.modalActions {
+  display: flex;
+  gap: var(--tt-space-sm);
+  margin-top: var(--tt-space-sm);
+}
+
+.cancelButton {
+  flex: 1;
+  padding: var(--tt-space-md);
+  border-radius: var(--tt-radius-medium);
+  border: 1px solid var(--tt-border);
+  background: none;
+  cursor: pointer;
+}
