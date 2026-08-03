@@ -1,11 +1,13 @@
 .button {
   font: inherit;
-  font-weight: 600;
-  color: white;
+  font-family: var(--tt-font);
+  font-weight: 800;
+  font-size: 1.0625rem;
+  color: var(--tt-on-accent);
   width: 100%;
-  padding: var(--tt-space-md) var(--tt-space-lg);
+  padding: 18px var(--tt-space-lg);
   border: none;
-  border-radius: var(--tt-radius-medium);
+  border-radius: var(--tt-radius-pill);
   background: var(--tt-accent);
   cursor: pointer;
   transition: opacity 0.15s ease-out, transform 0.15s ease-out;
@@ -17,6 +19,14 @@
 }
 
 .button:disabled {
-  opacity: 0.5;
+  opacity: 0.4;
   cursor: not-allowed;
+}
+
+/* The quieter sibling — outlined capsule, for the second action in a pair. */
+.secondary {
+  composes: button;
+  background: transparent;
+  color: var(--tt-text);
+  border: 1.5px solid var(--tt-border);
 }

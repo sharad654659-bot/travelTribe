@@ -71,6 +71,7 @@ export function toStoredTrip(trip: Trip): StoredTrip {
     budgetMinorUnits: trip.budget?.minorUnits,
     summary: trip.summary,
     isArchived: trip.isArchived,
+    isFavorite: trip.isFavorite,
     groupChatLink: trip.groupChatLink,
     metadata: toStoredMetadata(trip.metadata),
   }
@@ -92,6 +93,7 @@ export function fromStoredTrip(s: StoredTrip): Trip {
     budget: s.budgetMinorUnits !== undefined ? money(s.budgetMinorUnits, baseCurrency) : undefined,
     summary: s.summary,
     isArchived: s.isArchived,
+    isFavorite: s.isFavorite,
     groupChatLink: s.groupChatLink,
     metadata: fromStoredMetadata(s.metadata),
   }

@@ -1,15 +1,45 @@
 .chip {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: 0.8125rem;
-  font-weight: 600;
-  padding: var(--tt-space-xs) var(--tt-space-sm);
-  border-radius: 999px;
+  gap: 6px;
+  font-family: var(--tt-font);
+  font-size: 0.875rem;
+  font-weight: 800;
+  padding: 10px var(--tt-space-md);
+  border-radius: var(--tt-radius-pill);
   white-space: nowrap;
+  background: var(--tt-surface);
+  border: 1px solid var(--tt-border);
+  color: var(--tt-text);
+}
+
+/* Selected filter / segment — near-black, matching the native .filled chip. */
+.selected {
+  background: var(--tt-chrome);
+  border-color: var(--tt-chrome);
+  color: var(--tt-on-chrome);
+}
+
+/* Passive label (role, status) — soft accent fill, no border. */
+.soft {
+  background: var(--tt-accent-soft);
+  border-color: transparent;
+  color: var(--tt-on-accent);
 }
 
 .icon {
   display: inline-flex;
   font-size: 0.9em;
+}
+
+/* Laid directly on a photo: dark scrim so it reads on any image. */
+.onPhoto {
+  background: rgba(16, 20, 16, 0.55);
+  backdrop-filter: blur(6px);
+  border: none;
+  color: #fff;
+  font-size: 0.6875rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  padding: 6px 12px;
 }

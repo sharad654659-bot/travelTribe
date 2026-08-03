@@ -38,6 +38,7 @@ export interface Trip extends SyncableRecord {
   budget?: Money
   summary: string
   isArchived: boolean
+  isFavorite: boolean
   /** A WhatsApp group invite link, if the group keeps its main chat there. */
   groupChatLink?: string
   metadata: RecordMetadata

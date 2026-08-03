@@ -23,6 +23,7 @@ struct TripListView: View {
                     ProgressView()
                 }
             }
+            .background(TTTheme.background)
             .navigationTitle("Travel Tribe")
             .toolbar {
                 ToolbarItem(placement: .primaryAction) {
@@ -51,7 +52,11 @@ struct TripListView: View {
             .environment(environment)
         }
         .task {
-            let model = TripListModel(repo: environment.tripRepository, clock: environment.clock)
+            let model = TripListModel(
+                repo: environment.tripRepository,
+                clock: environment.clock,
+                currentUserID: environment.currentUser.id
+            )
             self.model = model
             await model.start()
         }
@@ -67,53 +72,94 @@ struct TripListView: View {
             )
         } else {
             ScrollView {
-                LazyVStack(spacing: TTTheme.Spacing.md) {
-                    ForEach(model.trips) { trip in
-                        Button {
-                            openedTrip = trip
-                        } label: {
-                            TripCard(trip: trip)
+                // A manual 2-column layout (rather than LazyVGrid) — paired rows, with a
+                // Spacer() filling the second slot on a trailing odd item.
+                VStack(spacing: TTTheme.Spacing.md) {
+                    ForEach(Array(pairs(model.trips)), id: \.0.id) { first, second in
+                        HStack(alignment: .top, spacing: TTTheme.Spacing.sm) {
+                            TripCard(
+                                trip: first,
+                                onOpen: { openedTrip = first },
+                                onToggleFavorite: { Task { await model.toggleFavorite(first.id) } }
+                            )
+                            if let second {
+                                TripCard(
+                                    trip: second,
+                                    onOpen: { openedTrip = second },
+                                    onToggleFavorite: { Task { await model.toggleFavorite(second.id) } }
+                                )
+                            } else {
+                                Color.clear.frame(maxWidth: .infinity)
+                            }
                         }
-                        .buttonStyle(.plain)
                     }
                 }
                 .padding(TTTheme.Spacing.md)
             }
         }
     }
+
+    /// Chunks trips into left/right pairs for a 2-column layout, `nil` filling a
+    /// trailing odd item's partner slot.
+    private func pairs(_ trips: [TripSummary]) -> [(TripSummary, TripSummary?)] {
+        stride(from: 0, to: trips.count, by: 2).map { i in
+            (trips[i], i + 1 < trips.count ? trips[i + 1] : nil)
+        }
+    }
 }
 
-/// A trip summary card with a gradient hero and countdown.
+/// A trip summary card: a photo tile (or a plain fallback plate, if no cover photo has
+/// been set yet) with a floating favourite button and a status badge, and the name/date
+/// below.
 private struct TripCard: View {
     let trip: TripSummary
+    let onOpen: () -> Void
+    let onToggleFavorite: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            ZStack(alignment: .bottomLeading) {
-                TTTheme.heroGradient
-                    .frame(height: 120)
-                VStack(alignment: .leading, spacing: TTTheme.Spacing.xs) {
-                    Text(trip.name)
-                        .font(.title2.weight(.bold))
-                        .foregroundStyle(.white)
-                    Text(trip.destinationSummary)
-                        .font(.subheadline)
-                        .foregroundStyle(.white.opacity(0.9))
+        VStack(alignment: .leading, spacing: 10) {
+            photo
+                .overlay(alignment: .topTrailing) {
+                    TTCircleButton(
+                        systemImage: trip.isFavorite ? "star.fill" : "star",
+                        size: 34,
+                        action: onToggleFavorite
+                    )
+                    .padding(10)
                 }
-                .padding(TTTheme.Spacing.md)
-            }
+                .overlay(alignment: .bottomLeading) {
+                    statusBadge.padding(10)
+                }
+                .frame(height: 196)
+                .clipShape(RoundedRectangle(cornerRadius: TTTheme.Radius.large))
 
-            HStack {
-                Label(dateRangeText, systemImage: "calendar")
-                    .font(.caption)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(trip.name)
+                    .font(TTTheme.Typography.rowTitle)
+                    .lineLimit(2)
+                Text(dateRangeText)
+                    .font(TTTheme.Typography.meta)
                     .foregroundStyle(.secondary)
-                Spacer()
-                countdownBadge
             }
-            .padding(TTTheme.Spacing.md)
         }
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: TTTheme.Radius.large))
-        .clipShape(RoundedRectangle(cornerRadius: TTTheme.Radius.large))
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .contentShape(Rectangle())
+        .onTapGesture(perform: onOpen)
+    }
+
+    @ViewBuilder
+    private var photo: some View {
+        if let remoteURL = trip.coverImage?.remoteURL, let url = URL(string: remoteURL) {
+            AsyncImage(url: url) { phase in
+                if let image = phase.image {
+                    image.resizable().scaledToFill()
+                } else {
+                    TTTheme.surfaceSecondary
+                }
+            }
+        } else {
+            TTTheme.surfaceSecondary.overlay(Text("🧳").font(.system(size: 40)))
+        }
     }
 
     private var dateRangeText: String {
@@ -121,13 +167,13 @@ private struct TripCard: View {
     }
 
     @ViewBuilder
-    private var countdownBadge: some View {
+    private var statusBadge: some View {
         if trip.isUnderway {
-            TTChip("Underway", systemImage: "airplane", tint: TTTheme.success)
+            TTPhotoBadge("Underway", systemImage: "airplane")
         } else if let days = trip.daysUntilDeparture, days > 0 {
-            TTChip("\(days) days to go", systemImage: "clock", tint: TTTheme.accent)
-        } else if let days = trip.daysUntilDeparture, days <= 0 {
-            TTChip("Completed", systemImage: "checkmark.seal", tint: .secondary)
+            TTPhotoBadge("\(days) days to go", systemImage: "clock")
+        } else {
+            TTPhotoBadge("Completed", systemImage: "checkmark.seal")
         }
     }
 }

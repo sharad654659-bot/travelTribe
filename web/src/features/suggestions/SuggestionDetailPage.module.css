@@ -39,7 +39,7 @@
 }
 
 .mapButtons a {
-  color: var(--tt-accent);
+  color: var(--tt-chrome);
   text-decoration: none;
 }
 
@@ -64,8 +64,8 @@
   border-color: var(--tt-success);
 }
 .voteActiveDown {
-  color: var(--tt-accent);
-  border-color: var(--tt-accent);
+  color: var(--tt-danger);
+  border-color: var(--tt-danger);
 }
 
 .decisionRow {
@@ -92,8 +92,8 @@
   background: var(--tt-surface-secondary);
 }
 .rejectButton {
-  background: color-mix(in srgb, var(--tt-accent) 15%, transparent);
-  color: var(--tt-accent);
+  background: color-mix(in srgb, var(--tt-danger) 15%, transparent);
+  color: var(--tt-danger);
 }
 
 .statusBadge {
@@ -134,7 +134,7 @@
 
 .sendButton {
   background: var(--tt-accent);
-  color: white;
+  color: var(--tt-on-accent);
   border: none;
   border-radius: 50%;
   width: 40px;

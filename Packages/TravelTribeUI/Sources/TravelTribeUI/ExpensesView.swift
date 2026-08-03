@@ -29,6 +29,8 @@ struct ExpensesView: View {
                     settlementSection(model)
                     expensesSection(model)
                 }
+                .scrollContentBackground(.hidden)
+                .background(TTTheme.background)
             } else {
                 ProgressView()
             }
@@ -79,6 +81,7 @@ struct ExpensesView: View {
             Section("Balances") {
                 ForEach(model.balances) { balance in
                     BalanceRowView(balance: balance, tribe: tribe)
+                        .listRowBackground(TTTheme.chrome)
                 }
             }
         }
@@ -126,6 +129,9 @@ private struct BalanceRowView: View {
     let balance: BalanceRow
     let tribe: TribeModel
 
+    static let successOnChrome = Color(red: 0.67, green: 0.74, blue: 0.65)
+    static let dangerOnChrome = Color(red: 0.95, green: 0.71, blue: 0.65)
+
     var body: some View {
         HStack {
             TTAvatar(
@@ -133,12 +139,15 @@ private struct BalanceRowView: View {
                 initials: tribe.initials(for: balance.traveler)
             )
             Text(tribe.name(for: balance.traveler))
+                .foregroundStyle(TTTheme.onChrome)
             Spacer()
             VStack(alignment: .trailing) {
                 ForEach(Array(balance.amounts.enumerated()), id: \.offset) { _, amount in
                     Text(Display.signedMoney(amount))
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(Color.balance(isPositive: amount.isPositive))
+                        .font(TTTheme.Typography.body)
+                        // Success/danger are tuned for light surfaces; these lightened
+                        // variants keep the balance legible against the chrome row.
+                        .foregroundStyle(amount.isPositive ? Self.successOnChrome : Self.dangerOnChrome)
                 }
             }
         }

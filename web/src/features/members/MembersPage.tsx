@@ -16,7 +16,7 @@ function MemberRow({ member, onRemove, canRemove }: { member: TribeMember; onRem
   const whatsAppURL = tribeMemberWhatsAppURL(member)
   return (
     <div className={styles.row}>
-      <Avatar emoji={member.emoji} initials={member.name.slice(0, 2).toUpperCase()} />
+      <Avatar emoji={member.emoji} initials={member.name.slice(0, 2).toUpperCase()} size={48} isCurrentUser={member.isCurrentUser} />
       <div style={{ flex: 1 }}>
         <div className={styles.name}>
           {member.isCurrentUser ? 'You' : member.name}
@@ -91,7 +91,7 @@ export function MembersPage() {
             <button type="button" onClick={handleAdd}>Add member</button>
           </div>
         ) : (
-          <button type="button" className={styles.deleteButton} style={{ marginTop: 'var(--tt-space-sm)', color: 'var(--tt-accent-secondary)' }} onClick={() => setShowAdd(true)}>
+          <button type="button" className={styles.deleteButton} style={{ marginTop: 'var(--tt-space-sm)', color: 'var(--tt-chrome)' }} onClick={() => setShowAdd(true)}>
             + Add member
           </button>
         )}

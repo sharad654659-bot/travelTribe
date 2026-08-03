@@ -70,7 +70,7 @@ struct EditItineraryItemView: View {
                                 Spacer()
                                 if participants.contains(member.id) {
                                     Image(systemName: "checkmark.circle.fill")
-                                        .foregroundStyle(TTTheme.accent)
+                                        .foregroundStyle(TTTheme.chrome)
                                 } else {
                                     Image(systemName: "circle")
                                         .foregroundStyle(.tertiary)

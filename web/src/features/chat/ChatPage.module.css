@@ -15,14 +15,14 @@
 
 .bubble {
   max-width: 75%;
-  padding: var(--tt-space-sm) var(--tt-space-md);
+  padding: 10px var(--tt-space-md);
   border-radius: var(--tt-radius-medium);
   background: var(--tt-surface-secondary);
 }
 
 .bubbleMine {
   background: var(--tt-accent);
-  color: white;
+  color: var(--tt-on-accent);
 }
 
 .bubbleAuthor {
@@ -43,14 +43,14 @@
   flex: 1;
   font: inherit;
   padding: var(--tt-space-sm) var(--tt-space-md);
-  border-radius: 999px;
+  border-radius: var(--tt-radius-pill);
   border: 1px solid var(--tt-border);
   background: var(--tt-surface-secondary);
 }
 
 .sendButton {
-  background: var(--tt-accent);
-  color: white;
+  background: var(--tt-chrome);
+  color: var(--tt-on-chrome);
   border: none;
   border-radius: 50%;
   width: 40px;

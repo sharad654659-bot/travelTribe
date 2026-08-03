@@ -50,9 +50,16 @@ public enum SampleData {
     public static func italyTrip() -> Trip {
         var ids = DeterministicIDs(seed: 1)
         let owner: TravelerID = ids.next()
+        let tripID: TripID = ids.next()
+        let coverImageID: MediaID = ids.next()
         return Trip(
-            id: ids.next(),
+            id: tripID,
             name: "Italy Adventure 2027",
+            coverImage: MediaRef(
+                id: coverImageID,
+                remoteURL: "https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=1200&q=80",
+                contentType: "image/jpeg"
+            ),
             dateRange: CalendarDateRange(
                 start: CalendarDate(year: 2027, month: 6, day: 10)!,
                 end: CalendarDate(year: 2027, month: 6, day: 20)!

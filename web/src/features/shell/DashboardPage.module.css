@@ -1,19 +1,60 @@
 .hero {
-  margin: var(--tt-space-md);
-  border-radius: var(--tt-radius-large);
-  background: var(--tt-hero-gradient);
-  color: white;
-  padding: var(--tt-space-lg) var(--tt-space-md);
+  position: relative;
+  height: 280px;
+  margin-bottom: 40px;
+}
+
+.heroClip {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.heroImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.heroFallback {
+  width: 100%;
+  height: 100%;
+  background: var(--tt-surface-secondary);
+}
+
+.heroScrim {
+  position: absolute;
+  inset: 0;
+  background: var(--tt-scrim-top), var(--tt-scrim-bottom);
+}
+
+.heroContent {
+  position: absolute;
+  left: 20px;
+  right: 90px;
+  bottom: 20px;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .tripName {
-  font-size: 1.4rem;
-  font-weight: 800;
+  font-family: var(--tt-font);
+  font-size: 1.7rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+  color: #fff;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.35);
 }
 
-.status {
-  opacity: 0.9;
-  margin-top: 4px;
+.favoriteButton {
+  position: absolute;
+  right: 22px;
+  bottom: -24px;
+  z-index: 2;
+  border: 2.5px solid var(--tt-bg);
 }
 
 .section {
@@ -28,8 +69,10 @@
 }
 
 .sectionTitle {
-  font-size: 1.1rem;
-  font-weight: 700;
+  font-family: var(--tt-font);
+  font-size: 1.375rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
 }
 
 .tribeRow {
@@ -42,31 +85,50 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: 6px;
   text-decoration: none;
   color: var(--tt-text);
   font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.upNextCard {
+  background: var(--tt-surface);
+  border: 1px solid var(--tt-border);
+  border-radius: var(--tt-radius-large);
+  overflow: hidden;
 }
 
 .upNextItem {
   display: flex;
   align-items: center;
   gap: var(--tt-space-md);
-  padding: var(--tt-space-sm) 0;
-  border-bottom: 1px solid var(--tt-border);
+  padding: 14px var(--tt-space-md);
+}
+.upNextItem + .upNextItem {
+  border-top: 1px solid var(--tt-border);
 }
 
 .upNextEmoji {
-  font-size: 1.5rem;
+  font-size: 1.4rem;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--tt-radius-small);
+  background: var(--tt-accent-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
 }
 
 .upNextTitle {
-  font-weight: 600;
+  font-weight: 800;
 }
 
 .upNextTime {
   color: var(--tt-text-secondary);
   font-size: 0.85rem;
+  font-weight: 600;
 }
 
 .linkTitle {

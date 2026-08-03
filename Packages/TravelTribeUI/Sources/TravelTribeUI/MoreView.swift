@@ -55,7 +55,7 @@ struct MoreView: View {
             .padding(TTTheme.Spacing.md)
         }
         .navigationTitle("More")
-        .background(Color(.systemGroupedBackground))
+        .background(TTTheme.background)
     }
 }
 
@@ -77,7 +77,11 @@ private struct FeatureTile: View {
         }
         .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
         .padding(TTTheme.Spacing.md)
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: TTTheme.Radius.medium))
+        .background(TTTheme.surface, in: RoundedRectangle(cornerRadius: TTTheme.Radius.large))
+        .overlay(
+            RoundedRectangle(cornerRadius: TTTheme.Radius.large)
+                .strokeBorder(TTTheme.border, lineWidth: 1)
+        )
     }
 }
 

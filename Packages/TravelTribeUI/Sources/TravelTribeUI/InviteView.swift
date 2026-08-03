@@ -41,7 +41,7 @@ struct InviteView: View {
             }
             .navigationTitle("Invite Friends")
             .navigationBarTitleDisplayMode(.inline)
-            .background(Color(.systemGroupedBackground))
+            .background(TTTheme.background)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
@@ -69,7 +69,11 @@ struct InviteView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(TTTheme.Spacing.lg)
-        .background(.background.secondary, in: RoundedRectangle(cornerRadius: TTTheme.Radius.large))
+        .background(TTTheme.surface, in: RoundedRectangle(cornerRadius: TTTheme.Radius.large))
+        .overlay(
+            RoundedRectangle(cornerRadius: TTTheme.Radius.large)
+                .strokeBorder(TTTheme.border, lineWidth: 1)
+        )
     }
 
     // MARK: - Invite methods
@@ -83,7 +87,7 @@ struct InviteView: View {
             Button {
                 sendEmail()
             } label: {
-                methodLabel("Email", systemImage: "envelope.fill", tint: TTTheme.accentSecondary)
+                methodLabel("Email", systemImage: "envelope.fill", tint: TTTheme.chrome)
             }
 
             Button {

@@ -49,6 +49,7 @@ export function CreateTripForm({ onCreate, onCancel }: { onCreate: (trip: Trip) 
       baseCurrency: CurrencyRegistry.currency(code),
       summary: summary.trim(),
       isArchived: false,
+      isFavorite: false,
       metadata: createdMetadata(author, new Date()),
     }
     onCreate(trip)

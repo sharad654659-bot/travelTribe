@@ -131,7 +131,7 @@
 }
 
 .error {
-  color: var(--tt-accent);
+  color: var(--tt-danger);
   font-size: 0.85rem;
 }
 

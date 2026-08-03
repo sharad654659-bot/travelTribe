@@ -21,6 +21,7 @@ function sampleTrip(overrides: Partial<Trip> = {}): Trip {
     baseCurrency: Currencies.eur,
     summary: '',
     isArchived: false,
+    isFavorite: false,
     metadata: createdMetadata(author, now),
     ...overrides,
   }

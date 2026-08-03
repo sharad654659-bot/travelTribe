@@ -1,0 +1,148 @@
+.container {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--tt-chrome);
+  color: var(--tt-on-chrome);
+  overflow-y: auto;
+}
+
+.hero {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--tt-space-sm);
+  padding: var(--tt-space-xl) var(--tt-space-lg) var(--tt-space-lg);
+  text-align: center;
+}
+
+.heroEmoji {
+  font-size: 2.6rem;
+}
+
+.wordmark {
+  font-size: 1.6rem;
+  font-weight: 800;
+}
+
+.tagline {
+  color: color-mix(in srgb, var(--tt-on-chrome) 85%, transparent);
+  font-size: 0.95rem;
+}
+
+.card {
+  flex: none;
+  margin: 0 var(--tt-space-md) var(--tt-space-xl);
+  background: var(--tt-surface);
+  color: var(--tt-text);
+  border-radius: var(--tt-radius-large);
+  padding: var(--tt-space-lg);
+  display: flex;
+  flex-direction: column;
+  gap: var(--tt-space-md);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.15);
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  background: var(--tt-surface-secondary);
+  border-radius: var(--tt-radius-small);
+  padding: 3px;
+}
+
+.tab {
+  flex: 1;
+  padding: 8px;
+  text-align: center;
+  border-radius: 6px;
+  border: none;
+  background: none;
+  cursor: pointer;
+  font-size: 0.9rem;
+  font: inherit;
+  color: var(--tt-text);
+}
+
+.tabActive {
+  background: var(--tt-surface);
+  font-weight: 700;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.field label {
+  font-size: 0.8rem;
+  color: var(--tt-text-secondary);
+  font-weight: 600;
+}
+
+.field input {
+  font: inherit;
+  padding: var(--tt-space-sm);
+  border-radius: var(--tt-radius-small);
+  border: 1px solid var(--tt-border);
+  background: var(--tt-bg);
+  color: var(--tt-text);
+}
+
+.row2 {
+  display: flex;
+  gap: var(--tt-space-md);
+}
+.row2 > * {
+  flex: 1;
+}
+
+.linkButton {
+  border: none;
+  background: none;
+  padding: 4px;
+  cursor: pointer;
+  font: inherit;
+  font-size: 0.85rem;
+  color: var(--tt-chrome);
+  text-align: center;
+}
+
+.emojiGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--tt-space-sm);
+}
+
+.emojiOption {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  background: var(--tt-surface-secondary);
+  font-size: 1.3rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.emojiOptionSelected {
+  border-color: var(--tt-accent);
+  background: color-mix(in srgb, var(--tt-accent) 15%, transparent);
+}
+
+.error {
+  color: var(--tt-danger);
+  font-size: 0.85rem;
+}
+
+.disclaimer {
+  font-size: 0.75rem;
+  color: var(--tt-text-secondary);
+  text-align: center;
+}

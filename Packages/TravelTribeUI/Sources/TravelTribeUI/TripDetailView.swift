@@ -31,8 +31,14 @@ struct TripDetailView: View {
                 TabView {
                     Tab("Today", systemImage: "sun.max") {
                         NavigationStack {
-                            DashboardView(tripID: tripID, tripName: tripName, onTripDeleted: { dismiss() })
-                                .toolbar { closeButton }
+                            DashboardView(
+                                tripID: tripID,
+                                tripName: tripName,
+                                dateRange: dateRange,
+                                homeTimeZoneID: homeTimeZoneID,
+                                onTripDeleted: { dismiss() }
+                            )
+                            .toolbar { closeButton }
                         }
                     }
                     Tab("Itinerary", systemImage: "map") {

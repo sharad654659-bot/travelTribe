@@ -83,6 +83,8 @@ struct SuggestionsView: View {
                 section("Saved for later", rows: model.savedForLater, model: model)
                 section("Decided", rows: model.decided, model: model)
             }
+            .scrollContentBackground(.hidden)
+            .background(TTTheme.background)
         }
     }
 
@@ -137,7 +139,7 @@ private struct SuggestionRowView: View {
                     .foregroundStyle(row.myVote == .up ? TTTheme.success : .secondary)
                 Text("\(row.score)").font(.caption.weight(.semibold))
                 Image(systemName: "arrow.down")
-                    .foregroundStyle(row.myVote == .down ? TTTheme.accent : .secondary)
+                    .foregroundStyle(row.myVote == .down ? TTTheme.danger : .secondary)
             }
             .font(.caption)
         }

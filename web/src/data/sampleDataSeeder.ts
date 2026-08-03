@@ -78,6 +78,11 @@ export async function seedSampleData(repos: SeedRepositories, now: Date = new Da
   const trip: Trip = {
     id: SAMPLE_TRIP_ID,
     name: 'Italy Adventure 2027',
+    coverImage: {
+      id: seededId<'Media'>(9_500n),
+      remoteURL: 'https://images.unsplash.com/photo-1552832230-c0197dd311b5?auto=format&fit=crop&w=1200&q=80',
+      contentType: 'image/jpeg',
+    },
     dateRange,
     homeTimeZoneID: 'Europe/Rome',
     destinations: [
@@ -88,6 +93,7 @@ export async function seedSampleData(repos: SeedRepositories, now: Date = new Da
     baseCurrency: Currencies.eur,
     summary: '',
     isArchived: false,
+    isFavorite: false,
     metadata: createdMetadata(YOU, now),
   }
   await repos.tripRepository.upsert(trip)

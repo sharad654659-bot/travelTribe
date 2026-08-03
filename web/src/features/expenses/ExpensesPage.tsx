@@ -43,9 +43,9 @@ export function ExpensesPage() {
       {balances.length > 0 && (
         <div className={styles.section}>
           <div className={styles.sectionTitle}>Balances</div>
-          <div className={styles.card}>
+          <div className={styles.balanceCard}>
             {balances.map((b) => (
-              <div key={ttidToString(b.traveler)} className={styles.row}>
+              <div key={ttidToString(b.traveler)} className={styles.balanceRow}>
                 <span className={styles.rowTitle}>{nameFor(b.traveler)}</span>
                 {b.amounts.map((amount) => (
                   <span

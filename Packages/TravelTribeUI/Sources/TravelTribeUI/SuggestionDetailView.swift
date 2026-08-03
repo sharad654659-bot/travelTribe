@@ -103,10 +103,10 @@ struct SuggestionDetailView: View {
     private func metaRow(_ row: SuggestionRow) -> some View {
         HStack(spacing: TTTheme.Spacing.md) {
             if let cost = row.estimatedCost {
-                TTChip(Display.money(cost), systemImage: "dollarsign.circle", tint: TTTheme.accentSecondary)
+                TTChip(Display.money(cost), systemImage: "dollarsign.circle")
             }
             if let duration = row.estimatedDuration {
-                TTChip(durationText(duration), systemImage: "clock", tint: TTTheme.accentSecondary)
+                TTChip(durationText(duration), systemImage: "clock")
             }
         }
     }
@@ -142,7 +142,7 @@ struct SuggestionDetailView: View {
             } label: {
                 Label("\(row.downvotes)", systemImage: row.myVote == .down ? "hand.thumbsdown.fill" : "hand.thumbsdown")
             }
-            .tint(row.myVote == .down ? TTTheme.accent : .secondary)
+            .tint(row.myVote == .down ? TTTheme.danger : .secondary)
 
             Spacer()
             Text("Score \(row.score)").font(.caption).foregroundStyle(.secondary)
@@ -183,11 +183,11 @@ struct SuggestionDetailView: View {
     private func statusBadge(_ status: SuggestionStatus) -> some View {
         switch status {
         case .accepted:
-            TTChip("Added to itinerary", systemImage: "checkmark.circle.fill", tint: TTTheme.success)
+            TTChip("Added to itinerary", systemImage: "checkmark.circle.fill", style: .filled)
         case .rejected:
-            TTChip("Not this trip", systemImage: "xmark.circle", tint: .secondary)
+            TTChip("Not this trip", systemImage: "xmark.circle")
         case .savedForLater:
-            TTChip("Saved for later", systemImage: "bookmark.fill", tint: TTTheme.accentSecondary)
+            TTChip("Saved for later", systemImage: "bookmark.fill", style: .soft)
         case .open:
             EmptyView()
         }

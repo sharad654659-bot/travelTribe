@@ -3,16 +3,19 @@
 }
 
 .sectionTitle {
-  font-size: 0.8rem;
-  font-weight: 700;
+  font-family: var(--tt-font);
+  font-size: 0.75rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
   color: var(--tt-text-secondary);
   text-transform: uppercase;
   margin: var(--tt-space-md) 0 var(--tt-space-sm);
 }
 
 .card {
-  background: var(--tt-surface-secondary);
-  border-radius: var(--tt-radius-medium);
+  background: var(--tt-surface);
+  border: 1px solid var(--tt-border);
+  border-radius: var(--tt-radius-large);
   overflow: hidden;
 }
 
@@ -20,7 +23,7 @@
   display: flex;
   align-items: center;
   gap: var(--tt-space-md);
-  padding: var(--tt-space-sm) var(--tt-space-md);
+  padding: 12px var(--tt-space-md);
   border-bottom: 1px solid var(--tt-border);
 }
 .row:last-child {
@@ -28,12 +31,14 @@
 }
 
 .name {
-  font-weight: 600;
+  font-weight: 800;
 }
 
 .role {
   color: var(--tt-text-secondary);
   font-size: 0.85rem;
+  font-weight: 600;
+  text-transform: capitalize;
 }
 
 .crown {
@@ -44,20 +49,20 @@
   margin-left: auto;
   background: none;
   border: none;
-  color: var(--tt-accent);
+  color: var(--tt-danger);
   cursor: pointer;
   font-size: 0.85rem;
 }
 
 .dangerZone {
-  color: var(--tt-accent);
+  color: var(--tt-danger);
 }
 
 .deleteButton {
   width: 100%;
   background: var(--tt-surface-secondary);
   border: none;
-  color: var(--tt-accent);
+  color: var(--tt-danger);
   padding: var(--tt-space-md);
   border-radius: var(--tt-radius-medium);
   font-weight: 700;

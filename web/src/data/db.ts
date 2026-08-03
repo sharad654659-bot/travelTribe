@@ -25,6 +25,7 @@ export interface StoredTrip {
   budgetMinorUnits?: bigint
   summary: string
   isArchived: boolean
+  isFavorite: boolean
   groupChatLink?: string
   metadata: StoredMetadata
 }

@@ -26,13 +26,14 @@ struct ItineraryView: View {
                 ProgressView()
             }
         }
+        .background(TTTheme.background)
         .navigationTitle("Itinerary")
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
                 Button {
                     editingDraft = newDraft()
                 } label: {
-                    Image(systemName: "plus")
+                    Image(systemName: "plus.circle.fill")
                 }
                 .accessibilityLabel("Add plan")
             }
@@ -65,7 +66,7 @@ struct ItineraryView: View {
             List {
                 ForEach(model.days, id: \.day) { day in
                     if !day.items.isEmpty {
-                        Section(Display.calendarDate(day.day)) {
+                        Section {
                             ForEach(day.items) { item in
                                 Button {
                                     editingDraft = ItineraryDraft(editing: item)
@@ -77,6 +78,9 @@ struct ItineraryView: View {
                                     )
                                 }
                                 .buttonStyle(.plain)
+                                .listRowBackground(Color.clear)
+                                .listRowSeparator(.hidden)
+                                .listRowInsets(EdgeInsets(top: 4, leading: TTTheme.Spacing.md, bottom: 4, trailing: TTTheme.Spacing.md))
                                 .swipeActions(edge: .trailing) {
                                     Button(role: .destructive) {
                                         Task { await model.delete(item.id) }
@@ -85,10 +89,17 @@ struct ItineraryView: View {
                                     }
                                 }
                             }
+                        } header: {
+                            Text(Display.calendarDate(day.day).uppercased())
+                                .font(TTTheme.Typography.overline)
+                                .foregroundStyle(.secondary)
                         }
                     }
                 }
             }
+            .listStyle(.plain)
+            .scrollContentBackground(.hidden)
+            .background(TTTheme.background)
         }
     }
 
@@ -122,32 +133,41 @@ private struct ItineraryRowView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: TTTheme.Spacing.md) {
-            Text(item.kind.emoji).font(.title2)
+            Text(item.kind.emoji)
+                .font(.system(size: 24))
+                .frame(width: 54, height: 54)
+                .background(TTTheme.accentSoft, in: RoundedRectangle(cornerRadius: TTTheme.Radius.small))
+
             VStack(alignment: .leading, spacing: 4) {
-                Text(item.title).font(.body.weight(.medium))
+                Text(item.title).font(TTTheme.Typography.rowTitle)
                 Text(Display.time(item.startsAt, timeZoneID: item.timeZoneID))
-                    .font(.caption)
+                    .font(TTTheme.Typography.meta)
                     .foregroundStyle(.secondary)
                 if let place = item.place {
                     Label(place.name, systemImage: "mappin.and.ellipse")
-                        .font(.caption2)
+                        .font(TTTheme.Typography.meta)
                         .foregroundStyle(.secondary)
+                }
+                if hasConflict {
+                    Label("Overlaps another plan", systemImage: "exclamationmark.triangle.fill")
+                        .font(.system(size: 11, weight: .black, design: .rounded))
+                        .foregroundStyle(TTTheme.warning)
                 }
                 if !goers.isEmpty {
                     goersRow
                 }
             }
             Spacer()
-            if hasConflict {
-                Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(TTTheme.warning)
-                    .accessibilityLabel("Scheduling conflict")
-            }
             Image(systemName: "chevron.right")
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
         }
-        .padding(.vertical, 2)
+        .padding(14)
+        .background(TTTheme.surface, in: RoundedRectangle(cornerRadius: TTTheme.Radius.large))
+        .overlay(
+            RoundedRectangle(cornerRadius: TTTheme.Radius.large)
+                .strokeBorder(TTTheme.border, lineWidth: 1)
+        )
         .contentShape(Rectangle())
     }
 
@@ -155,7 +175,7 @@ private struct ItineraryRowView: View {
         HStack(spacing: -6) {
             ForEach(goers.prefix(5)) { member in
                 TTAvatar(emoji: member.emoji, initials: member.initials, size: 24)
-                    .overlay(Circle().stroke(Color(.systemBackground), lineWidth: 1.5))
+                    .overlay(Circle().stroke(TTTheme.surface, lineWidth: 1.5))
             }
             if goers.count > 5 {
                 Text("+\(goers.count - 5)")

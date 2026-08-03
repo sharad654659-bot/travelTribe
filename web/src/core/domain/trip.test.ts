@@ -26,6 +26,7 @@ function sampleTrip(): Trip {
     baseCurrency: Currencies.eur,
     summary: '',
     isArchived: false,
+    isFavorite: false,
     metadata: createdMetadata(alice, new Date('2027-06-01T12:00:00Z')),
   }
 }

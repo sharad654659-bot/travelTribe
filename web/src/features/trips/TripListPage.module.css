@@ -1,87 +1,159 @@
 .header {
   display: flex;
-  align-items: center;
+  align-items: flex-end;
   justify-content: space-between;
-  padding: var(--tt-space-md);
+  padding: var(--tt-space-md) var(--tt-space-md) var(--tt-space-sm);
 }
 
 .title {
-  font-size: 1.9rem;
-  font-weight: 800;
+  font-family: var(--tt-font);
+  font-size: var(--tt-title-size);
+  font-weight: var(--tt-title-weight);
+  letter-spacing: var(--tt-title-tracking);
+  line-height: 1.05;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: var(--tt-space-sm);
 }
 
 .addButton {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
   border-radius: 50%;
   border: none;
-  background: var(--tt-accent);
-  color: white;
+  background: var(--tt-chrome);
+  color: var(--tt-on-chrome);
   font-size: 1.4rem;
   line-height: 1;
   cursor: pointer;
 }
 
-.list {
+.profileMenu {
+  position: relative;
+}
+
+.profileButton {
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  border-radius: 50%;
+}
+
+.profileDropdown {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  background: var(--tt-surface);
+  border: 1px solid var(--tt-border);
+  border-radius: var(--tt-radius-medium);
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
+  padding: var(--tt-space-sm);
   display: flex;
   flex-direction: column;
-  gap: var(--tt-space-md);
+  gap: var(--tt-space-xs);
+  min-width: 140px;
+  z-index: 5;
+}
+
+.profileName {
+  font-weight: 700;
+  padding: var(--tt-space-xs) var(--tt-space-sm) 0;
+}
+
+.profileEmail {
+  font-size: 0.75rem;
+  color: var(--tt-text-secondary);
+  padding: 0 var(--tt-space-sm) var(--tt-space-xs);
+}
+
+.logOutButton {
+  text-align: left;
+  border: none;
+  background: none;
+  padding: var(--tt-space-xs) var(--tt-space-sm);
+  border-radius: var(--tt-radius-small);
+  cursor: pointer;
+  color: var(--tt-danger);
+  font: inherit;
+}
+.logOutButton:hover {
+  background: var(--tt-surface-secondary);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tt-space-md) var(--tt-space-sm);
   padding: 0 var(--tt-space-md) var(--tt-space-md);
 }
 
 .card {
-  display: block;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
   text-decoration: none;
-  border-radius: var(--tt-radius-large);
-  overflow: hidden;
-  background: var(--tt-surface);
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+  color: var(--tt-text);
+  min-width: 0;
 }
 
-.hero {
-  background: var(--tt-hero-gradient);
-  color: white;
-  padding: var(--tt-space-lg) var(--tt-space-md);
+.photo {
+  position: relative;
+  width: 100%;
+  height: 196px;
+  min-width: 0;
+  border-radius: var(--tt-radius-large);
+  overflow: hidden;
+  background: var(--tt-surface-secondary);
+}
+
+.photoImg {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.photoFallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 2.5rem;
+}
+
+.favoriteButton {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+}
+
+.photoBadge {
+  position: absolute;
+  bottom: 10px;
+  left: 10px;
+}
+
+.cardBody {
+  min-width: 0;
 }
 
 .tripName {
-  font-size: 1.3rem;
-  font-weight: 800;
-  margin-bottom: 4px;
+  font-family: var(--tt-font);
+  font-size: 1.0625rem;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
 }
 
-.destinations {
-  opacity: 0.9;
-  font-size: 0.9rem;
-}
-
-.footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: var(--tt-space-sm) var(--tt-space-md);
-  background: var(--tt-surface-secondary);
+.dateRange {
+  font-size: 0.8125rem;
+  font-weight: 600;
   color: var(--tt-text-secondary);
-  font-size: 0.85rem;
-}
-
-.statusChip {
-  font-weight: 700;
-  padding: 4px 10px;
-  border-radius: 999px;
-}
-
-.statusUnderway {
-  color: var(--tt-success);
-  background: color-mix(in srgb, var(--tt-success) 15%, transparent);
-}
-.statusUpcoming {
-  color: var(--tt-accent);
-  background: color-mix(in srgb, var(--tt-accent) 15%, transparent);
-}
-.statusCompleted {
-  color: var(--tt-text-secondary);
-  background: var(--tt-border);
+  margin-top: 2px;
 }
 
 .modalOverlay {

@@ -20,6 +20,11 @@ public struct RootView: View {
                 didSeed = true
                 await environment.seedSampleDataIfNeeded()
             }
-            .tint(TTTheme.accent)
+            // Chrome, not accent: the global tint colours plain/toolbar button TEXT
+            // (Cancel, Save, +), and accent is now a light colour meant only for filled
+            // capsule backgrounds with dark on-accent text — as running text it would be
+            // low-contrast. Chrome is the "everything else" colour this redesign uses
+            // for exactly that purpose.
+            .tint(TTTheme.chrome)
     }
 }

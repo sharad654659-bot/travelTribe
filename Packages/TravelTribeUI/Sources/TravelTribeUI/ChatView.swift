@@ -25,6 +25,7 @@ struct ChatView: View {
                     Divider()
                     composer(model)
                 }
+                .background(TTTheme.background)
             } else {
                 ProgressView()
             }
@@ -117,7 +118,7 @@ struct ChatView: View {
             .accessibilityLabel("Send")
         }
         .padding(TTTheme.Spacing.sm)
-        .background(.background)
+        .background(TTTheme.surface)
     }
 
     // MARK: - WhatsApp
@@ -204,7 +205,7 @@ private struct MessageBubble: View {
                         row.isCurrentUser ? TTTheme.accent : Color(.secondarySystemBackground),
                         in: RoundedRectangle(cornerRadius: TTTheme.Radius.medium)
                     )
-                    .foregroundStyle(row.isCurrentUser ? .white : .primary)
+                    .foregroundStyle(row.isCurrentUser ? TTTheme.onAccent : .primary)
                 Text(row.sentAt.formatted(date: .omitted, time: .shortened))
                     .font(.caption2).foregroundStyle(.tertiary)
             }

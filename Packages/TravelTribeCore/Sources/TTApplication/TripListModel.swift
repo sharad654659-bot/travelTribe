@@ -14,11 +14,13 @@ public struct TripSummary: Sendable, Identifiable, Equatable {
     public let daysUntilDeparture: Int?
     public let isUnderway: Bool
     public let baseCurrency: Currency
+    public let coverImage: MediaRef?
+    public let isFavorite: Bool
 
     public init(
         id: TripID, name: String, dateRange: CalendarDateRange, homeTimeZoneID: String,
         destinationSummary: String, daysUntilDeparture: Int?, isUnderway: Bool,
-        baseCurrency: Currency
+        baseCurrency: Currency, coverImage: MediaRef? = nil, isFavorite: Bool = false
     ) {
         self.id = id
         self.name = name
@@ -28,7 +30,21 @@ public struct TripSummary: Sendable, Identifiable, Equatable {
         self.daysUntilDeparture = daysUntilDeparture
         self.isUnderway = isUnderway
         self.baseCurrency = baseCurrency
+        self.coverImage = coverImage
+        self.isFavorite = isFavorite
     }
+}
+
+/// Flips a trip's favourite flag and persists it. Standalone (not tied to
+/// `TripListModel`) so both the trip-grid star and a trip's own dashboard hero star can
+/// call the same logic without either needing the full trip list loaded.
+public func toggleTripFavorite(
+    tripID: TripID, currentUserID: TravelerID, repo: any TripRepository, clock: any TTClock
+) async throws(RepositoryError) {
+    guard var trip = try await repo.trip(id: tripID) else { return }
+    trip.isFavorite.toggle()
+    trip.metadata.touch(by: currentUserID, at: clock.now)
+    try await repo.upsert(trip)
 }
 
 /// Drives the home screen list of trips.
@@ -41,14 +57,17 @@ public final class TripListModel {
     private let repo: any TripRepository
     private let clock: any TTClock
     private var query: TripQuery
+    private let currentUserID: TravelerID
 
     public init(
         repo: any TripRepository,
         clock: any TTClock,
+        currentUserID: TravelerID,
         query: TripQuery = TripQuery()
     ) {
         self.repo = repo
         self.clock = clock
+        self.currentUserID = currentUserID
         self.query = query
     }
 
@@ -76,6 +95,15 @@ public final class TripListModel {
         }
     }
 
+    public func toggleFavorite(_ tripID: TripID) async {
+        do {
+            try await toggleTripFavorite(tripID: tripID, currentUserID: currentUserID, repo: repo, clock: clock)
+            errorMessage = nil
+        } catch {
+            errorMessage = "Couldn't update the trip."
+        }
+    }
+
     private func present(_ trips: [Trip]) {
         let now = clock.now
         let visible = trips
@@ -90,7 +118,9 @@ public final class TripListModel {
                 destinationSummary: destinationSummary(trip.destinations),
                 daysUntilDeparture: trip.daysUntilDeparture(now: now),
                 isUnderway: trip.isUnderway(now: now),
-                baseCurrency: trip.baseCurrency
+                baseCurrency: trip.baseCurrency,
+                coverImage: trip.coverImage,
+                isFavorite: trip.isFavorite
             )
         }
     }

@@ -1,8 +1,9 @@
 .dayHeader {
-  padding: var(--tt-space-sm) var(--tt-space-md);
-  font-weight: 700;
+  padding: var(--tt-space-md) var(--tt-space-md) var(--tt-space-sm);
+  font-weight: 900;
   color: var(--tt-text-secondary);
-  font-size: 0.85rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
@@ -10,25 +11,35 @@
   display: flex;
   align-items: flex-start;
   gap: var(--tt-space-md);
-  padding: var(--tt-space-sm) var(--tt-space-md);
-  border-bottom: 1px solid var(--tt-border);
+  padding: 14px;
+  margin: 0 var(--tt-space-md) var(--tt-space-sm);
+  border: 1px solid var(--tt-border);
+  border-radius: var(--tt-radius-large);
   cursor: pointer;
-  background: none;
-  border-left: none;
-  border-right: none;
-  border-top: none;
-  width: 100%;
+  background: var(--tt-surface);
+  width: calc(100% - 2 * var(--tt-space-md));
   text-align: left;
   font: inherit;
   color: inherit;
 }
 
 .emoji {
-  font-size: 1.5rem;
+  font-size: 1.4rem;
+  width: 54px;
+  height: 54px;
+  border-radius: var(--tt-radius-small);
+  background: var(--tt-accent-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
 }
 
 .rowTitle {
-  font-weight: 600;
+  font-family: var(--tt-font);
+  font-weight: 900;
+  letter-spacing: -0.01em;
+  font-size: 1.0625rem;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -36,7 +47,9 @@
 
 .rowMeta {
   color: var(--tt-text-secondary);
-  font-size: 0.85rem;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  margin-top: 2px;
 }
 
 .conflictBadge {
@@ -116,17 +129,18 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 4px 10px;
-  border-radius: 999px;
+  padding: 8px 14px;
+  border-radius: var(--tt-radius-pill);
   border: 1px solid var(--tt-border);
   cursor: pointer;
-  background: none;
+  background: var(--tt-surface);
   font: inherit;
+  font-weight: 700;
 }
 
 .participantChipActive {
-  border-color: var(--tt-accent);
-  background: color-mix(in srgb, var(--tt-accent) 12%, transparent);
+  border-color: var(--tt-chrome);
+  background: var(--tt-accent-soft);
 }
 
 .modalActions {

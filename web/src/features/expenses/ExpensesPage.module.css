@@ -3,24 +3,58 @@
 }
 
 .sectionTitle {
+  font-family: var(--tt-font);
   font-size: 0.8rem;
-  font-weight: 700;
+  font-weight: 900;
+  letter-spacing: 0.08em;
   color: var(--tt-text-secondary);
   text-transform: uppercase;
   margin-bottom: var(--tt-space-sm);
 }
 
 .card {
-  background: var(--tt-surface-secondary);
-  border-radius: var(--tt-radius-medium);
+  background: var(--tt-surface);
+  border: 1px solid var(--tt-border);
+  border-radius: var(--tt-radius-large);
   overflow: hidden;
+}
+
+/* The balance card is the one place that adopts --tt-chrome as a surface, not just an
+ * accent — it's the trip's headline financial fact, so it gets the same treatment as
+ * the active tab / primary chrome elements elsewhere. */
+.balanceCard {
+  background: var(--tt-chrome);
+  color: var(--tt-on-chrome);
+  border-radius: var(--tt-radius-large);
+  overflow: hidden;
+}
+
+.balanceRow {
+  display: flex;
+  align-items: center;
+  gap: var(--tt-space-md);
+  padding: 14px var(--tt-space-md);
+  border-bottom: 1px solid color-mix(in srgb, var(--tt-on-chrome) 15%, transparent);
+}
+.balanceRow:last-child {
+  border-bottom: none;
+}
+.balanceRow .rowTitle {
+  color: var(--tt-on-chrome);
+}
+/* Success/danger are tuned for light surfaces; lighten them for legibility on chrome. */
+.balanceRow .amountPositive {
+  color: color-mix(in srgb, var(--tt-success) 55%, white);
+}
+.balanceRow .amountNegative {
+  color: color-mix(in srgb, var(--tt-danger) 55%, white);
 }
 
 .row {
   display: flex;
   align-items: center;
   gap: var(--tt-space-md);
-  padding: var(--tt-space-sm) var(--tt-space-md);
+  padding: 14px var(--tt-space-md);
   border-bottom: 1px solid var(--tt-border);
 }
 
@@ -29,29 +63,30 @@
 }
 
 .rowTitle {
-  font-weight: 600;
+  font-weight: 800;
   flex: 1;
 }
 
 .rowMeta {
   color: var(--tt-text-secondary);
   font-size: 0.85rem;
+  font-weight: 600;
 }
 
 .amountPositive {
   color: var(--tt-success);
-  font-weight: 700;
+  font-weight: 800;
 }
 .amountNegative {
-  color: var(--tt-accent);
-  font-weight: 700;
+  color: var(--tt-danger);
+  font-weight: 800;
 }
 
 .settleRow {
   display: flex;
   align-items: center;
   gap: var(--tt-space-sm);
-  padding: var(--tt-space-sm) var(--tt-space-md);
+  padding: 14px var(--tt-space-md);
   border-bottom: 1px solid var(--tt-border);
 }
 .settleRow:last-child {
@@ -61,11 +96,19 @@
 .addButton {
   background: none;
   border: none;
-  color: var(--tt-accent);
+  color: var(--tt-chrome);
   font-size: 1.6rem;
   cursor: pointer;
 }
 
 .emoji {
-  font-size: 1.4rem;
+  font-size: 1.3rem;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--tt-radius-small);
+  background: var(--tt-accent-soft);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
 }

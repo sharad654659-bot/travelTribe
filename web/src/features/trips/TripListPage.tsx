@@ -3,9 +3,38 @@ import { Link } from 'react-router-dom'
 import { ttidToString } from '../../core/foundation/ttid'
 import type { Trip } from '../../core/domain/trip'
 import { useTripListModel, type TripSummary } from '../../app/useTripListModel'
+import { clearProfile, loadProfile } from '../../app/profile'
 import { EmptyState } from '../../design-system/EmptyState'
+import { Avatar } from '../../design-system/Avatar'
+import { Chip } from '../../design-system/Chip'
+import { CircleButton } from '../../design-system/CircleButton'
 import { CreateTripForm } from './CreateTripForm'
 import styles from './TripListPage.module.css'
+
+function ProfileMenu() {
+  const [open, setOpen] = useState(false)
+  const profile = loadProfile()
+
+  function handleLogOut() {
+    clearProfile()
+    window.location.reload()
+  }
+
+  return (
+    <div className={styles.profileMenu}>
+      <button type="button" className={styles.profileButton} onClick={() => setOpen((v) => !v)} aria-label="Account">
+        <Avatar emoji={profile?.emoji} initials={(profile?.name ?? 'You').slice(0, 2).toUpperCase()} size={36} />
+      </button>
+      {open && (
+        <div className={styles.profileDropdown}>
+          <div className={styles.profileName}>{profile?.name ?? 'You'}</div>
+          {profile?.email !== undefined && <div className={styles.profileEmail}>{profile.email}</div>}
+          <button type="button" className={styles.logOutButton} onClick={handleLogOut}>Log out</button>
+        </div>
+      )}
+    </div>
+  )
+}
 
 function formatShortDate(day: { year: number; month: number; day: number }): string {
   return new Date(Date.UTC(day.year, day.month - 1, day.day)).toLocaleDateString(undefined, {
@@ -16,16 +45,50 @@ function formatShortDate(day: { year: number; month: number; day: number }): str
 
 function StatusChip({ trip }: { trip: TripSummary }) {
   if (trip.isUnderway) {
-    return <span className={`${styles.statusChip} ${styles.statusUnderway}`}>✈️ Underway</span>
+    return <Chip variant="onPhoto" icon="✈️">Underway</Chip>
   }
   if (trip.daysUntilDeparture !== undefined && trip.daysUntilDeparture > 0) {
-    return <span className={`${styles.statusChip} ${styles.statusUpcoming}`}>⏱ {trip.daysUntilDeparture} days to go</span>
+    return <Chip variant="onPhoto" icon="⏱">{trip.daysUntilDeparture} days to go</Chip>
   }
-  return <span className={`${styles.statusChip} ${styles.statusCompleted}`}>✅ Completed</span>
+  return <Chip variant="onPhoto" icon="✅">Completed</Chip>
+}
+
+function TripCard({ trip, onToggleFavorite }: { trip: TripSummary; onToggleFavorite: (id: TripSummary['id']) => void }) {
+  return (
+    <Link to={`/trips/${ttidToString(trip.id)}`} className={styles.card}>
+      <div className={styles.photo}>
+        {trip.coverImage?.remoteURL !== undefined ? (
+          <img src={trip.coverImage.remoteURL} alt="" className={styles.photoImg} />
+        ) : (
+          <div className={styles.photoFallback} aria-hidden="true">🧳</div>
+        )}
+        <CircleButton
+          icon={trip.isFavorite ? '★' : '☆'}
+          size={34}
+          className={styles.favoriteButton}
+          aria-label={trip.isFavorite ? 'Remove from favorites' : 'Add to favorites'}
+          onClick={(e) => {
+            e.preventDefault()
+            e.stopPropagation()
+            onToggleFavorite(trip.id)
+          }}
+        />
+        <div className={styles.photoBadge}>
+          <StatusChip trip={trip} />
+        </div>
+      </div>
+      <div className={styles.cardBody}>
+        <div className={styles.tripName}>{trip.name}</div>
+        <div className={styles.dateRange}>
+          {formatShortDate(trip.dateRange.start)} – {formatShortDate(trip.dateRange.end)}
+        </div>
+      </div>
+    </Link>
+  )
 }
 
 export function TripListPage() {
-  const { trips, createTrip } = useTripListModel()
+  const { trips, createTrip, toggleFavorite } = useTripListModel()
   const [showCreate, setShowCreate] = useState(false)
 
   async function handleCreate(trip: Trip) {
@@ -37,28 +100,20 @@ export function TripListPage() {
     <div>
       <div className={styles.header}>
         <h1 className={styles.title}>Travel Tribe</h1>
-        <button type="button" className={styles.addButton} onClick={() => setShowCreate(true)} aria-label="New trip">
-          +
-        </button>
+        <div className={styles.headerActions}>
+          <ProfileMenu />
+          <button type="button" className={styles.addButton} onClick={() => setShowCreate(true)} aria-label="New trip">
+            +
+          </button>
+        </div>
       </div>
 
       {trips === undefined ? null : trips.length === 0 ? (
         <EmptyState emoji="🧳" title="No trips yet" message="Tap + to plan your first trip together." />
       ) : (
-        <div className={styles.list}>
+        <div className={styles.grid}>
           {trips.map((trip) => (
-            <Link key={ttidToString(trip.id)} to={`/trips/${ttidToString(trip.id)}`} className={styles.card}>
-              <div className={styles.hero}>
-                <div className={styles.tripName}>{trip.name}</div>
-                <div className={styles.destinations}>{trip.destinationSummary}</div>
-              </div>
-              <div className={styles.footer}>
-                <span>
-                  {formatShortDate(trip.dateRange.start)} – {formatShortDate(trip.dateRange.end)}
-                </span>
-                <StatusChip trip={trip} />
-              </div>
-            </Link>
+            <TripCard key={ttidToString(trip.id)} trip={trip} onToggleFavorite={(id) => void toggleFavorite(id)} />
           ))}
         </div>
       )}

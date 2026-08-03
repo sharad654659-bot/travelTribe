@@ -79,6 +79,8 @@ struct MembersView: View {
                 }
             }
         }
+        .scrollContentBackground(.hidden)
+        .background(TTTheme.background)
         .navigationTitle("Travel Tribe")
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
@@ -136,7 +138,7 @@ private struct MemberRowView: View {
 
     var body: some View {
         HStack(spacing: TTTheme.Spacing.md) {
-            TTAvatar(emoji: member.emoji, initials: member.initials, size: 44)
+            TTAvatar(emoji: member.emoji, initials: member.initials, size: 44, isCurrentUser: member.isCurrentUser)
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: TTTheme.Spacing.xs) {
                     Text(member.name).font(.body.weight(.medium))

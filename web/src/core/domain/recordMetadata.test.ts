@@ -36,6 +36,7 @@ function sampleTrip(name: string, lamport: bigint, author: TravelerID = alice): 
     baseCurrency: Currencies.eur,
     summary: '',
     isArchived: false,
+    isFavorite: false,
     metadata: metadata(author, lamport),
   }
 }
