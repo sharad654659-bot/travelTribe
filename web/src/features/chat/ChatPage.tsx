@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { ttidToString } from '../../core/foundation/ttid'
-import { useChatModel } from '../../app/useChatModel'
+import { useChatModel } from '../../viewmodels/useChatModel'
 import { EmptyState } from '../../design-system/EmptyState'
 import { useTripShell } from '../shell/TripShellContext'
 import { PageHeader } from '../shell/PageHeader'

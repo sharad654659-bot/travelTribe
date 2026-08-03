@@ -12,10 +12,12 @@ struct CreateTripView: View {
     let onCreate: (Trip) -> Void
 
     @State private var name = ""
+    @State private var destination = ""
     @State private var start = Date()
     @State private var end = Date().addingTimeInterval(60 * 60 * 24 * 7)
     @State private var currencyCode = "EUR"
     @State private var summary = ""
+    @State private var creating = false
 
     private let currencyOptions = ["EUR", "USD", "GBP", "JPY", "INR", "AUD", "CAD", "CHF"]
 
@@ -24,6 +26,7 @@ struct CreateTripView: View {
             Form {
                 Section("Trip") {
                     TextField("Trip name", text: $name)
+                    TextField("Destination", text: $destination)
                     TextField("Description", text: $summary, axis: .vertical)
                         .lineLimit(2...4)
                 }
@@ -44,20 +47,33 @@ struct CreateTripView: View {
                     Button("Cancel") { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button("Create") { create() }
-                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                    Button(creating ? "Creating…" : "Create") { create() }
+                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty || creating)
                 }
             }
         }
     }
 
     private func create() {
-        guard let trip = buildTrip() else { return }
-        onCreate(trip)
-        dismiss()
+        creating = true
+        Task {
+            let coverImage = await destinationCoverImage()
+            guard let trip = buildTrip(coverImage: coverImage) else {
+                creating = false
+                return
+            }
+            onCreate(trip)
+            dismiss()
+        }
     }
 
-    private func buildTrip() -> Trip? {
+    private func destinationCoverImage() async -> MediaRef? {
+        let trimmed = destination.trimmingCharacters(in: .whitespaces)
+        guard !trimmed.isEmpty else { return nil }
+        return await DestinationImageFetcher.fetch(for: trimmed)
+    }
+
+    private func buildTrip(coverImage: MediaRef?) -> Trip? {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "UTC") ?? .current
 
@@ -79,11 +95,15 @@ struct CreateTripView: View {
             return nil
         }
 
+        let destinationName = destination.trimmingCharacters(in: .whitespaces)
+
         return Trip(
             id: TripID.generate(),
             name: name.trimmingCharacters(in: .whitespaces),
+            coverImage: coverImage,
             dateRange: range,
             homeTimeZoneID: TimeZone.current.identifier,
+            destinations: destinationName.isEmpty ? [] : [Destination(name: destinationName)],
             baseCurrency: CurrencyRegistry.currency(for: code),
             summary: summary,
             metadata: RecordMetadata.created(by: environment.currentUser.id, at: environment.clock.now)

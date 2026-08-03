@@ -195,6 +195,7 @@ public final class ItineraryModel {
         let item = draft.makeItem(orderKey: orderKey, author: author, now: clock.now)
         do {
             try await repo.upsert(item)
+            applyLocally(item)
             errorMessage = nil
         } catch {
             errorMessage = "Couldn't save this plan."
@@ -204,6 +205,10 @@ public final class ItineraryModel {
     public func delete(_ id: ItineraryItemID) async {
         do {
             try await repo.softDelete(id: id, by: author, at: clock.now)
+            if var item = items.first(where: { $0.id == id }) {
+                item.metadata.markDeleted(by: author, at: clock.now)
+                applyLocally(item)
+            }
             errorMessage = nil
         } catch {
             errorMessage = "Couldn't remove this plan."
@@ -237,6 +242,24 @@ public final class ItineraryModel {
     private func present(_ items: [ItineraryItem]) {
         self.items = items
         loaded = true
+        recompute()
+    }
+
+    /// Merges a single item into the local cache right after a successful write, so the
+    /// next `orderKeyForTime` call sees it immediately. Without this, a rapid sequence of
+    /// saves can compute order keys against a stale cache — the repository's observation
+    /// stream echoes each write back asynchronously and can lag a step behind, so the
+    /// second save in a burst wouldn't yet see the first.
+    private func applyLocally(_ item: ItineraryItem) {
+        if let index = items.firstIndex(where: { $0.id == item.id }) {
+            items[index] = item
+        } else {
+            items.append(item)
+        }
+        recompute()
+    }
+
+    private func recompute() {
         let live = items.filter { !$0.metadata.isDeleted }
         if let earliest = live.map(\.day).min(), let latest = live.map(\.day).max(),
            let range = CalendarDateRange(start: earliest, end: latest) {

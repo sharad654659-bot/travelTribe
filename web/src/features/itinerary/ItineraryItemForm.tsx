@@ -2,10 +2,10 @@ import { useState } from 'react'
 import {
   ITINERARY_ITEM_TYPES, itineraryItemTypeEmoji, itineraryItemTypeLabel,
   type ItineraryDraft, type ItineraryItemType,
-} from '../../app/itineraryDraft'
+} from '../../viewmodels/itineraryDraft'
 import { compareTTID } from '../../core/foundation/ttid'
 import type { TravelerID } from '../../core/domain/identifiers'
-import type { TribeMember } from '../../app/useTribeModel'
+import type { TribeMember } from '../../viewmodels/useTribeModel'
 import { PrimaryButton } from '../../design-system/PrimaryButton'
 import styles from './ItineraryPage.module.css'
 

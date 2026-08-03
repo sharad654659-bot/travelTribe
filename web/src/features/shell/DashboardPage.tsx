@@ -1,11 +1,11 @@
-import { Link } from 'react-router-dom'
+import Link from 'next/link'
 import { itineraryKindEmoji } from '../../core/domain/itineraryItem'
 import { timeline } from '../../core/itinerary-engine/itineraryOrganizer'
 import { daysUntilDeparture, isUnderway } from '../../core/domain/trip'
 import { ttidToString } from '../../core/foundation/ttid'
-import { useItineraryModel } from '../../app/useItineraryModel'
-import { toggleTripFavorite } from '../../app/useTripListModel'
-import { useCurrentTravelerID } from '../../app/currentTravelerContext'
+import { useItineraryModel } from '../../viewmodels/useItineraryModel'
+import { toggleTripFavorite } from '../../viewmodels/useTripListModel'
+import { useCurrentTravelerID } from '../../viewmodels/currentTravelerContext'
 import { Avatar } from '../../design-system/Avatar'
 import { Chip } from '../../design-system/Chip'
 import { CircleButton } from '../../design-system/CircleButton'
@@ -52,11 +52,7 @@ export function DashboardPage() {
 
       <div className={styles.section}>
         <div className={styles.sectionHeader}>
-          {/* Absolute path, not relative "../members" — this page renders at the INDEX
-              route for "/trips/:tripId", where a relative ".." resolves past the parent
-              (to "/") rather than to the trip root, a well-known React Router index-route
-              gotcha. */}
-          <Link to={`/trips/${ttidToString(tripID)}/members`} className={styles.linkTitle}>
+          <Link href={`/trip/members?id=${ttidToString(tripID)}`} className={styles.linkTitle}>
             <span className={styles.sectionTitle}>Your travel tribe ›</span>
           </Link>
         </div>

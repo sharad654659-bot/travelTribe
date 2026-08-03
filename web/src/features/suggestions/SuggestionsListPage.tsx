@@ -1,19 +1,19 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import Link from 'next/link'
 import { decimalString } from '../../core/foundation/money'
 import { ttidToString } from '../../core/foundation/ttid'
 import { suggestionKindEmoji } from '../../core/domain/suggestion'
-import type { SuggestionRow } from '../../app/useSuggestionsModel'
-import { useSuggestionsModel } from '../../app/useSuggestionsModel'
+import type { SuggestionRow } from '../../viewmodels/useSuggestionsModel'
+import { useSuggestionsModel } from '../../viewmodels/useSuggestionsModel'
 import { EmptyState } from '../../design-system/EmptyState'
 import { useTripShell } from '../shell/TripShellContext'
 import { PageHeader } from '../shell/PageHeader'
 import { AddSuggestionForm } from './AddSuggestionForm'
 import styles from './SuggestionsListPage.module.css'
 
-function SuggestionRowView({ row }: { row: SuggestionRow }) {
+function SuggestionRowView({ row, tripID }: { row: SuggestionRow; tripID: string }) {
   return (
-    <Link to={ttidToString(row.id)} className={styles.row}>
+    <Link href={`/trip/more/suggestions/detail?id=${tripID}&suggestionId=${ttidToString(row.id)}`} className={styles.row}>
       <span className={styles.emoji}>{suggestionKindEmoji(row.kind)}</span>
       <div style={{ flex: 1 }}>
         <div className={styles.rowTitle}>{row.title}</div>
@@ -39,12 +39,13 @@ export function SuggestionsListPage() {
   const [showAdd, setShowAdd] = useState(false)
 
   const isEmpty = open.length === 0 && savedForLater.length === 0 && decided.length === 0
+  const tripIdStr = ttidToString(tripID)
 
   return (
     <div>
       <PageHeader
         title="Suggestions"
-        backTo={`/trips/${ttidToString(tripID)}/more`}
+        backTo={`/trip/more?id=${ttidToString(tripID)}`}
         backLabel="More"
         action={
           <button type="button" className={styles.addButton} onClick={() => setShowAdd(true)} aria-label="Add suggestion">
@@ -60,19 +61,19 @@ export function SuggestionsListPage() {
           {open.length > 0 && (
             <>
               <div className={styles.sectionHeader}>Open</div>
-              {open.map((row) => <SuggestionRowView key={ttidToString(row.id)} row={row} />)}
+              {open.map((row) => <SuggestionRowView key={ttidToString(row.id)} row={row} tripID={tripIdStr} />)}
             </>
           )}
           {savedForLater.length > 0 && (
             <>
               <div className={styles.sectionHeader}>Saved for later</div>
-              {savedForLater.map((row) => <SuggestionRowView key={ttidToString(row.id)} row={row} />)}
+              {savedForLater.map((row) => <SuggestionRowView key={ttidToString(row.id)} row={row} tripID={tripIdStr} />)}
             </>
           )}
           {decided.length > 0 && (
             <>
               <div className={styles.sectionHeader}>Decided</div>
-              {decided.map((row) => <SuggestionRowView key={ttidToString(row.id)} row={row} />)}
+              {decided.map((row) => <SuggestionRowView key={ttidToString(row.id)} row={row} tripID={tripIdStr} />)}
             </>
           )}
         </>

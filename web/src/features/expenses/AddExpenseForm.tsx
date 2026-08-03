@@ -10,10 +10,10 @@ import { EXPENSE_CATEGORIES, expenseCategoryEmoji, type ExpenseCategory } from '
 import { splitShares, SplitError } from '../../core/expense-engine/splitCalculator'
 import type { SplitMethod } from '../../core/domain/splitMethod'
 import type { TravelerID } from '../../core/domain/identifiers'
-import type { TribeMember } from '../../app/useTribeModel'
-import type { ExpenseDraft } from '../../app/expenseDraft'
+import type { TribeMember } from '../../viewmodels/useTribeModel'
+import type { ExpenseDraft } from '../../viewmodels/expenseDraft'
 import { PrimaryButton } from '../../design-system/PrimaryButton'
-import { useCurrentTravelerID } from '../../app/currentTravelerContext'
+import { useCurrentTravelerID } from '../../viewmodels/currentTravelerContext'
 import styles from './AddExpenseForm.module.css'
 
 const CURRENCY_OPTIONS = ['EUR', 'USD', 'GBP', 'JPY', 'INR', 'AUD', 'CAD', 'CHF']

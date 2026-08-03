@@ -1,9 +1,9 @@
 import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import Link from 'next/link'
 import { ttidToString } from '../../core/foundation/ttid'
 import type { Trip } from '../../core/domain/trip'
-import { useTripListModel, type TripSummary } from '../../app/useTripListModel'
-import { clearProfile, loadProfile } from '../../app/profile'
+import { useTripListModel, type TripSummary } from '../../viewmodels/useTripListModel'
+import { clearProfile, loadProfile } from '../../viewmodels/profile'
 import { EmptyState } from '../../design-system/EmptyState'
 import { Avatar } from '../../design-system/Avatar'
 import { Chip } from '../../design-system/Chip'
@@ -55,7 +55,7 @@ function StatusChip({ trip }: { trip: TripSummary }) {
 
 function TripCard({ trip, onToggleFavorite }: { trip: TripSummary; onToggleFavorite: (id: TripSummary['id']) => void }) {
   return (
-    <Link to={`/trips/${ttidToString(trip.id)}`} className={styles.card}>
+    <Link href={`/trip?id=${ttidToString(trip.id)}`} className={styles.card}>
       <div className={styles.photo}>
         {trip.coverImage?.remoteURL !== undefined ? (
           <img src={trip.coverImage.remoteURL} alt="" className={styles.photoImg} />

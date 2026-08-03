@@ -1,7 +1,8 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
 
-// https://vite.dev/config/
+// Vitest runs independently of Next's own build/dev toolchain — it needs its own Vite
+// instance (a devDependency solely for this) to transform TSX for the test runner.
 export default defineConfig({
   plugins: [react()],
   test: {

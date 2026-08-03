@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { useParams } from 'react-router-dom'
+import { useSearchParams } from 'next/navigation'
 import { decimalString } from '../../core/foundation/money'
 import { ttidFromString, ttidToString } from '../../core/foundation/ttid'
 import { suggestionKindEmoji, suggestionKindLabel } from '../../core/domain/suggestion'
 import type { TravelerID } from '../../core/domain/identifiers'
-import { defaultItineraryTypeFor, useSuggestionsModel } from '../../app/useSuggestionsModel'
+import { defaultItineraryTypeFor, useSuggestionsModel } from '../../viewmodels/useSuggestionsModel'
 import { EmptyState } from '../../design-system/EmptyState'
 import { useTripShell } from '../shell/TripShellContext'
 import { PageHeader } from '../shell/PageHeader'
@@ -26,19 +26,20 @@ function mapsURL(query: string, apple: boolean): string {
 }
 
 export function SuggestionDetailPage() {
-  const { suggestionId } = useParams<{ suggestionId: string }>()
+  const searchParams = useSearchParams()
+  const suggestionId = searchParams.get('suggestionId')
   const { tripID, trip, tribe } = useTripShell()
   const model = useSuggestionsModel(tripID, tribe.permissionContext)
   const [showAccept, setShowAccept] = useState(false)
   const [commentText, setCommentText] = useState('')
 
-  const suggestionID = suggestionId !== undefined ? ttidFromString<'Suggestion'>(suggestionId) : undefined
+  const suggestionID = suggestionId !== null ? ttidFromString<'Suggestion'>(suggestionId) : undefined
   const row = suggestionID !== undefined ? model.row(suggestionID) : undefined
 
   if (suggestionID === undefined || row === undefined) {
     return (
       <div>
-        <PageHeader title="Suggestion" backTo={`/trips/${ttidToString(tripID)}/more/suggestions`} backLabel="Suggestions" />
+        <PageHeader title="Suggestion" backTo={`/trip/more/suggestions?id=${ttidToString(tripID)}`} backLabel="Suggestions" />
         <EmptyState emoji="🗑️" title="Suggestion removed" message="This suggestion is no longer available." />
       </div>
     )
@@ -54,7 +55,7 @@ export function SuggestionDetailPage() {
 
   return (
     <div>
-      <PageHeader title="Suggestion" backTo={`/trips/${ttidToString(tripID)}/more/suggestions`} backLabel="Suggestions" />
+      <PageHeader title="Suggestion" backTo={`/trip/more/suggestions?id=${ttidToString(tripID)}`} backLabel="Suggestions" />
       <div className={styles.container}>
         <div className={styles.header}>
           <span className={styles.emoji}>{suggestionKindEmoji(row.kind)}</span>

@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { calendarDate, type CalendarDate, type CalendarDateRange } from '../../core/foundation/calendarDate'
-import { ITINERARY_ITEM_TYPES, itineraryItemTypeEmoji, itineraryItemTypeLabel, type ItineraryItemType } from '../../app/itineraryDraft'
+import { ITINERARY_ITEM_TYPES, itineraryItemTypeEmoji, itineraryItemTypeLabel, type ItineraryItemType } from '../../viewmodels/itineraryDraft'
 import { PrimaryButton } from '../../design-system/PrimaryButton'
 import styles from './AcceptSuggestionSheet.module.css'
 

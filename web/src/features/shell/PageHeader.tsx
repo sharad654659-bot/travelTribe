@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { Link } from 'react-router-dom'
+import Link from 'next/link'
 import styles from './PageHeader.module.css'
 
 /**
@@ -21,7 +21,7 @@ export function PageHeader({
   return (
     <div>
       <div className={styles.header}>
-        <Link to={backTo} className={styles.back}>
+        <Link href={backTo} className={styles.back}>
           ‹ {backLabel}
         </Link>
       </div>

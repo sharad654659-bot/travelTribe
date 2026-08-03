@@ -1,10 +1,10 @@
 import { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useRouter } from 'next/navigation'
 import { ttidToString } from '../../core/foundation/ttid'
 import type { TripRole } from '../../core/domain/trip'
-import { tribeMemberWhatsAppURL, type TribeMember } from '../../app/useTribeModel'
-import { tripRepository } from '../../app/useTripListModel'
-import { useCurrentTravelerID } from '../../app/currentTravelerContext'
+import { tribeMemberWhatsAppURL, type TribeMember } from '../../viewmodels/useTribeModel'
+import { tripRepository } from '../../viewmodels/useTripListModel'
+import { useCurrentTravelerID } from '../../viewmodels/currentTravelerContext'
 import { Avatar } from '../../design-system/Avatar'
 import { useTripShell } from '../shell/TripShellContext'
 import { PageHeader } from '../shell/PageHeader'
@@ -42,7 +42,7 @@ function MemberRow({ member, onRemove, canRemove }: { member: TribeMember; onRem
 export function MembersPage() {
   const { tripID, trip, tribe } = useTripShell()
   const currentUserID = useCurrentTravelerID()
-  const navigate = useNavigate()
+  const router = useRouter()
   const [showAdd, setShowAdd] = useState(false)
   const [name, setName] = useState('')
   const [role, setRole] = useState<TripRole>('traveler')
@@ -61,7 +61,7 @@ export function MembersPage() {
 
   async function handleDeleteTrip() {
     await tripRepository.softDelete(tripID, currentUserID, new Date())
-    navigate('/')
+    router.push('/')
   }
 
   return (

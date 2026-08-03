@@ -3,9 +3,10 @@ import { calendarDate, calendarDateRange, type CalendarDate } from '../../core/f
 import { CurrencyRegistry, currencyCode } from '../../core/foundation/currency'
 import { createdMetadata } from '../../core/domain/recordMetadata'
 import type { Trip } from '../../core/domain/trip'
-import { generateTTIDNow } from '../../core/foundation/ttid'
+import { generateTTIDNow, ttidToString } from '../../core/foundation/ttid'
 import { PrimaryButton } from '../../design-system/PrimaryButton'
-import { useCurrentTravelerID } from '../../app/currentTravelerContext'
+import { useCurrentTravelerID } from '../../viewmodels/currentTravelerContext'
+import { fetchDestinationImage } from '../../viewmodels/destinationImage'
 import styles from './TripListPage.module.css'
 
 const CURRENCY_OPTIONS = ['EUR', 'USD', 'GBP', 'JPY', 'INR', 'AUD', 'CAD', 'CHF']
@@ -26,26 +27,35 @@ export function CreateTripForm({ onCreate, onCancel }: { onCreate: (trip: Trip) 
   const defaultStart = calendarDate(today.getFullYear(), today.getMonth() + 1, today.getDate())!
 
   const [name, setName] = useState('')
+  const [destination, setDestination] = useState('')
   const [summary, setSummary] = useState('')
   const [startValue, setStartValue] = useState(toDateInputValue(defaultStart))
   const [endValue, setEndValue] = useState(toDateInputValue(defaultStart))
   const [currency, setCurrency] = useState('EUR')
+  const [creating, setCreating] = useState(false)
 
-  const canCreate = name.trim().length > 0
+  const canCreate = name.trim().length > 0 && !creating
 
-  function handleCreate() {
+  async function handleCreate() {
     const start = fromDateInputValue(startValue)
     const end = fromDateInputValue(endValue)
     if (start === undefined || end === undefined) return
     const range = calendarDateRange(start, end) ?? calendarDateRange(start, start)!
     const code = currencyCode(currency) ?? currencyCode('EUR')!
+    const destinationName = destination.trim()
+
+    setCreating(true)
+    const coverImage =
+      destinationName.length > 0 ? await fetchDestinationImage(destinationName) : undefined
+    setCreating(false)
 
     const trip: Trip = {
       id: generateTTIDNow<'Trip'>(),
       name: name.trim(),
+      coverImage,
       dateRange: range,
       homeTimeZoneID: Intl.DateTimeFormat().resolvedOptions().timeZone,
-      destinations: [],
+      destinations: destinationName.length > 0 ? [{ id: ttidToString(generateTTIDNow<'Destination'>()), name: destinationName }] : [],
       baseCurrency: CurrencyRegistry.currency(code),
       summary: summary.trim(),
       isArchived: false,
@@ -63,6 +73,16 @@ export function CreateTripForm({ onCreate, onCancel }: { onCreate: (trip: Trip) 
         <div className={styles.field}>
           <label htmlFor="trip-name">Trip name</label>
           <input id="trip-name" value={name} onChange={(e) => setName(e.target.value)} placeholder="Italy Adventure" />
+        </div>
+
+        <div className={styles.field}>
+          <label htmlFor="trip-destination">Destination</label>
+          <input
+            id="trip-destination"
+            value={destination}
+            onChange={(e) => setDestination(e.target.value)}
+            placeholder="Rome"
+          />
         </div>
 
         <div className={styles.field}>
@@ -100,8 +120,8 @@ export function CreateTripForm({ onCreate, onCancel }: { onCreate: (trip: Trip) 
           <button type="button" className={styles.cancelButton} onClick={onCancel}>
             Cancel
           </button>
-          <PrimaryButton disabled={!canCreate} onClick={handleCreate}>
-            Create
+          <PrimaryButton disabled={!canCreate} onClick={() => void handleCreate()}>
+            {creating ? 'Creating…' : 'Create'}
           </PrimaryButton>
         </div>
       </div>

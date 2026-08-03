@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { loadProfile, loginWithEmail, registerAccount, type LocalProfile } from '../../app/profile'
+import { loadProfile, loginWithEmail, registerAccount, type LocalProfile } from '../../viewmodels/profile'
 import { PrimaryButton } from '../../design-system/PrimaryButton'
 import styles from './LoginScreen.module.css'
 

@@ -3,7 +3,7 @@ import { Currencies } from '../../core/foundation/currency'
 import { parseMoney } from '../../core/foundation/money'
 import { SUGGESTION_KINDS, suggestionKindEmoji, suggestionKindLabel } from '../../core/domain/suggestion'
 import type { SuggestionKind } from '../../core/domain/suggestion'
-import type { SuggestionDraft } from '../../app/useSuggestionsModel'
+import type { SuggestionDraft } from '../../viewmodels/useSuggestionsModel'
 import { PrimaryButton } from '../../design-system/PrimaryButton'
 import styles from './AddSuggestionForm.module.css'
 

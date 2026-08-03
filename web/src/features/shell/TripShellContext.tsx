@@ -1,7 +1,7 @@
 import { createContext, useContext } from 'react'
 import type { Trip } from '../../core/domain/trip'
 import type { TripID } from '../../core/domain/identifiers'
-import type { useTribeModel } from '../../app/useTribeModel'
+import type { useTribeModel } from '../../viewmodels/useTribeModel'
 
 export interface TripShellContextValue {
   tripID: TripID
