@@ -3,7 +3,8 @@ import Link from 'next/link'
 import { ttidToString } from '../../core/foundation/ttid'
 import type { Trip } from '../../core/domain/trip'
 import { useTripListModel, type TripSummary } from '../../viewmodels/useTripListModel'
-import { clearProfile, loadProfile } from '../../viewmodels/profile'
+import { useCurrentTraveler } from '../../viewmodels/useTravelerModel'
+import { signOut } from '../../data/sync/supabaseAuth'
 import { EmptyState } from '../../design-system/EmptyState'
 import { Avatar } from '../../design-system/Avatar'
 import { Chip } from '../../design-system/Chip'
@@ -13,22 +14,21 @@ import styles from './TripListPage.module.css'
 
 function ProfileMenu() {
   const [open, setOpen] = useState(false)
-  const profile = loadProfile()
+  const traveler = useCurrentTraveler()
 
   function handleLogOut() {
-    clearProfile()
-    window.location.reload()
+    void signOut()
   }
 
   return (
     <div className={styles.profileMenu}>
       <button type="button" className={styles.profileButton} onClick={() => setOpen((v) => !v)} aria-label="Account">
-        <Avatar emoji={profile?.emoji} initials={(profile?.name ?? 'You').slice(0, 2).toUpperCase()} size={36} />
+        <Avatar initials={(traveler?.displayName ?? 'You').slice(0, 2).toUpperCase()} size={36} />
       </button>
       {open && (
         <div className={styles.profileDropdown}>
-          <div className={styles.profileName}>{profile?.name ?? 'You'}</div>
-          {profile?.email !== undefined && <div className={styles.profileEmail}>{profile.email}</div>}
+          <div className={styles.profileName}>{traveler?.displayName ?? 'You'}</div>
+          {traveler?.email !== undefined && <div className={styles.profileEmail}>{traveler.email}</div>}
           <button type="button" className={styles.logOutButton} onClick={handleLogOut}>Log out</button>
         </div>
       )}

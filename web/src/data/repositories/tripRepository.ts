@@ -3,6 +3,7 @@ import { markDeleted } from '../../core/domain/recordMetadata'
 import type { Trip } from '../../core/domain/trip'
 import type { TravelerID, TripID } from '../../core/domain/identifiers'
 import { ttidToString } from '../../core/foundation/ttid'
+import { enqueueMutation } from '../sync/enqueueMutation'
 import { db, type TravelTribeDB } from '../db'
 import { fromStoredTrip, toStoredTrip } from '../mapping'
 
@@ -58,12 +59,15 @@ export class TripRepository {
     const existing = await this.database.trips.get(ttidToString(trip.id))
     if (existing !== undefined && existing.metadata.lamport > trip.metadata.lamport) return
     await this.database.trips.put(toStoredTrip(trip))
+    await enqueueMutation(this.database, trip, 'trip', ttidToString(trip.id))
   }
 
   async softDelete(tripId: TripID, author: TravelerID, instant: Date): Promise<void> {
     const row = await this.database.trips.get(ttidToString(tripId))
     if (row === undefined) return
     const trip = fromStoredTrip(row)
-    await this.database.trips.put(toStoredTrip({ ...trip, metadata: markDeleted(trip.metadata, author, instant) }))
+    const deleted = { ...trip, metadata: markDeleted(trip.metadata, author, instant) }
+    await this.database.trips.put(toStoredTrip(deleted))
+    await enqueueMutation(this.database, deleted, 'trip', ttidToString(tripId))
   }
 }

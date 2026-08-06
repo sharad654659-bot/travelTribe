@@ -173,6 +173,43 @@ public actor InMemoryExpenseRepository: ExpenseRepository {
     }
 }
 
+/// In-memory `TravelerRepository`, for tests and previews.
+public actor InMemoryTravelerRepository: TravelerRepository {
+    private var storage: [TravelerID: Traveler] = [:]
+    private let hub = StreamHub<[TravelerID: Traveler]>()
+
+    public init(_ seed: [Traveler] = []) {
+        for traveler in seed { storage[traveler.id] = traveler }
+    }
+
+    public func traveler(id: TravelerID) throws(RepositoryError) -> Traveler? {
+        guard let traveler = storage[id], !traveler.metadata.isDeleted else { return nil }
+        return traveler
+    }
+
+    public func upsert(_ traveler: Traveler) throws(RepositoryError) {
+        if let existing = storage[traveler.id] {
+            storage[traveler.id] = Traveler.merge(existing, traveler)
+        } else {
+            storage[traveler.id] = traveler
+        }
+        hub.broadcast(storage)
+    }
+
+    public nonisolated func observeTraveler(id: TravelerID) -> AsyncStream<Traveler?> {
+        let upstream = hub.stream(initial: [:])
+        return AsyncStream { continuation in
+            let task = Task {
+                for await snapshot in upstream {
+                    continuation.yield(snapshot[id])
+                }
+                continuation.finish()
+            }
+            continuation.onTermination = { _ in task.cancel() }
+        }
+    }
+}
+
 /// In-memory `MutationOutbox`.
 public actor InMemoryMutationOutbox: MutationOutbox {
     private var queue: [Mutation] = []

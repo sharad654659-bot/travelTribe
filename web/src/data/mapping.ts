@@ -4,15 +4,18 @@ import { money } from '../core/foundation/money'
 import type { LexoRank } from '../core/foundation/lexoRank'
 import { ttidFromString, ttidToString, type TTID } from '../core/foundation/ttid'
 import type { RecordMetadata } from '../core/domain/recordMetadata'
-import type { Trip } from '../core/domain/trip'
+import type { Trip, Traveler } from '../core/domain/trip'
 import type { Membership } from '../core/domain/trip'
 import type { ItineraryItem } from '../core/domain/itineraryItem'
 import type { Expense, Settlement } from '../core/domain/expense'
 import type { Suggestion, Vote, Comment } from '../core/domain/suggestion'
 import type { ChatMessage } from '../core/domain/chatMessage'
+import type { Mutation, EntityKind, MutationOperation } from '../core/domain/mutation'
+import type { MutationID } from '../core/domain/identifiers'
 import type {
   StoredChatMessage, StoredComment, StoredExpense, StoredItineraryItem, StoredMembership,
-  StoredMetadata, StoredSettlement, StoredSuggestion, StoredTrip, StoredVote,
+  StoredMetadata, StoredMutation, StoredSettlement, StoredSuggestion, StoredTraveler, StoredTrip,
+  StoredVote,
 } from './db'
 
 function id<Tag extends string>(value: TTID<Tag>): string {
@@ -95,6 +98,34 @@ export function fromStoredTrip(s: StoredTrip): Trip {
     isArchived: s.isArchived,
     isFavorite: s.isFavorite,
     groupChatLink: s.groupChatLink,
+    metadata: fromStoredMetadata(s.metadata),
+  }
+}
+
+// --- Traveler --------------------------------------------------------------------------
+
+export function toStoredTraveler(t: Traveler): StoredTraveler {
+  return {
+    id: id(t.id),
+    displayName: t.displayName,
+    email: t.email,
+    avatar: t.avatar,
+    homeCountry: t.homeCountry,
+    preferredCurrency: t.preferredCurrency,
+    preferredLanguage: t.preferredLanguage,
+    metadata: toStoredMetadata(t.metadata),
+  }
+}
+
+export function fromStoredTraveler(s: StoredTraveler): Traveler {
+  return {
+    id: parseId(s.id),
+    displayName: s.displayName,
+    email: s.email,
+    avatar: s.avatar as Traveler['avatar'],
+    homeCountry: s.homeCountry as Traveler['homeCountry'],
+    preferredCurrency: s.preferredCurrency as Traveler['preferredCurrency'],
+    preferredLanguage: s.preferredLanguage,
     metadata: fromStoredMetadata(s.metadata),
   }
 }
@@ -393,5 +424,39 @@ export function fromStoredChatMessage(s: StoredChatMessage): ChatMessage {
     body: s.body,
     sentAt: s.sentAt,
     metadata: fromStoredMetadata(s.metadata),
+  }
+}
+
+// --- Mutation (outbox) ---------------------------------------------------------------
+
+export function toStoredMutation(m: Mutation): StoredMutation {
+  return {
+    id: id(m.id),
+    entityKind: m.entityKind,
+    entityID: m.entityID,
+    operation: m.operation,
+    payload: m.payload,
+    lamport: m.lamport,
+    createdAt: m.createdAt,
+    tripID: m.tripID,
+    lastModifiedBy: m.lastModifiedBy,
+    deletedAt: m.deletedAt,
+    extraColumns: m.extraColumns,
+  }
+}
+
+export function fromStoredMutation(s: StoredMutation): Mutation {
+  return {
+    id: parseId<'Mutation'>(s.id) as MutationID,
+    entityKind: s.entityKind as EntityKind,
+    entityID: s.entityID,
+    operation: s.operation as MutationOperation,
+    payload: s.payload,
+    lamport: s.lamport,
+    createdAt: s.createdAt,
+    tripID: s.tripID,
+    lastModifiedBy: s.lastModifiedBy,
+    deletedAt: s.deletedAt,
+    extraColumns: s.extraColumns,
   }
 }

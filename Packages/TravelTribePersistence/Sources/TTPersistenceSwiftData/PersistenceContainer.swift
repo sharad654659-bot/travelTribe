@@ -43,4 +43,16 @@ public struct PersistenceContainer: Sendable {
     public func suggestionRepository() -> any SuggestionRepository {
         SwiftDataSuggestionRepository(modelContainer: modelContainer)
     }
+
+    public func travelerRepository() -> any TravelerRepository {
+        SwiftDataTravelerRepository(modelContainer: modelContainer)
+    }
+
+    public func mutationOutbox() -> any MutationOutbox {
+        SwiftDataMutationOutbox(modelContainer: modelContainer)
+    }
+
+    public func syncEngine() -> SupabaseSyncEngine {
+        SupabaseSyncEngine(outbox: mutationOutbox(), modelContainer: modelContainer)
+    }
 }

@@ -1,17 +1,16 @@
 import { useState } from 'react'
-import { loadProfile, loginWithEmail, registerAccount, type LocalProfile } from '../../viewmodels/profile'
+import { signIn, signUp } from '../../data/sync/supabaseAuth'
 import { PrimaryButton } from '../../design-system/PrimaryButton'
 import styles from './LoginScreen.module.css'
 
-const EMOJI_OPTIONS = ['🧭', '🗺️', '🎒', '😎', '🏖️', '📸', '🌍', '✈️']
-
 type Mode = 'login' | 'register'
 
-/** The app's entry gate. There's no accounts backend at this milestone (see
- * currentTravelerContext.tsx) — email/password are checked against accounts registered
- * earlier on this same device (localStorage), not a real server, so this personalizes
- * the device rather than authenticating anything remotely. */
-export function LoginScreen({ onLogin }: { onLogin: (profile: LocalProfile) => void }) {
+/** The app's entry gate — real Supabase Auth (email/password), mirroring native's
+ * `LoginView`. Sign-up collects a display name too (Supabase Auth itself only knows
+ * email/password); `onRegisterName` hands it to `RootGate`, which attaches it to the
+ * `Traveler` record created once the session lands, falling back to the email's local
+ * part if the user never gets here (e.g. a returning device). */
+export function LoginScreen({ onRegisterName }: { onRegisterName: (name: string) => void }) {
   const [mode, setMode] = useState<Mode>('login')
 
   const [loginEmail, setLoginEmail] = useState('')
@@ -21,14 +20,15 @@ export function LoginScreen({ onLogin }: { onLogin: (profile: LocalProfile) => v
   const [registerEmail, setRegisterEmail] = useState('')
   const [password, setPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
-  const [emoji, setEmoji] = useState(EMOJI_OPTIONS[0])
 
   const [error, setError] = useState<string | undefined>(undefined)
+  const [info, setInfo] = useState<string | undefined>(undefined)
   const [submitting, setSubmitting] = useState(false)
 
   function switchMode(next: Mode) {
     setMode(next)
     setError(undefined)
+    setInfo(undefined)
   }
 
   async function handleLogin() {
@@ -37,28 +37,40 @@ export function LoginScreen({ onLogin }: { onLogin: (profile: LocalProfile) => v
       return
     }
     setSubmitting(true)
-    const result = await loginWithEmail({ email: loginEmail, password: loginPassword })
-    setSubmitting(false)
-    if (!result.ok) {
-      setError(result.error)
-      return
+    setError(undefined)
+    try {
+      await signIn(loginEmail.trim(), loginPassword)
+      // Auth state change fires RootGate's session listener — nothing else to do here.
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not log in.')
+    } finally {
+      setSubmitting(false)
     }
-    onLogin(loadProfile()!)
   }
 
   async function handleRegister() {
+    if (name.trim().length === 0) {
+      setError('Enter your name.')
+      return
+    }
     if (password !== confirmPassword) {
       setError('Passwords don’t match.')
       return
     }
     setSubmitting(true)
-    const result = await registerAccount({ name, email: registerEmail, password, emoji })
-    setSubmitting(false)
-    if (!result.ok) {
-      setError(result.error)
-      return
+    setError(undefined)
+    try {
+      onRegisterName(name.trim())
+      const session = await signUp(registerEmail.trim(), password)
+      if (session === undefined) {
+        setInfo('Check your inbox to confirm your email, then log in.')
+        setMode('login')
+      }
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not create your account.')
+    } finally {
+      setSubmitting(false)
     }
-    onLogin(loadProfile()!)
   }
 
   return (
@@ -112,6 +124,7 @@ export function LoginScreen({ onLogin }: { onLogin: (profile: LocalProfile) => v
               />
             </div>
 
+            {info !== undefined && <div className={styles.disclaimer}>{info}</div>}
             {error !== undefined && <div className={styles.error}>{error}</div>}
 
             <PrimaryButton onClick={() => void handleLogin()} disabled={submitting}>Log in</PrimaryButton>
@@ -165,24 +178,6 @@ export function LoginScreen({ onLogin }: { onLogin: (profile: LocalProfile) => v
               </div>
             </div>
 
-            <div className={styles.field}>
-              <label>Pick an avatar</label>
-              <div className={styles.emojiGrid}>
-                {EMOJI_OPTIONS.map((option) => (
-                  <button
-                    key={option}
-                    type="button"
-                    className={option === emoji ? `${styles.emojiOption} ${styles.emojiOptionSelected}` : styles.emojiOption}
-                    aria-pressed={option === emoji}
-                    aria-label={`Avatar ${option}`}
-                    onClick={() => setEmoji(option)}
-                  >
-                    {option}
-                  </button>
-                ))}
-              </div>
-            </div>
-
             {error !== undefined && <div className={styles.error}>{error}</div>}
 
             <PrimaryButton onClick={() => void handleRegister()} disabled={submitting}>Create account</PrimaryButton>
@@ -193,7 +188,7 @@ export function LoginScreen({ onLogin }: { onLogin: (profile: LocalProfile) => v
         )}
 
         <div className={styles.disclaimer}>
-          Stored on this device only — this isn't a real account system, and there's no password recovery.
+          Your account syncs across web and the iOS app — real email, real password.
         </div>
       </div>
     </div>

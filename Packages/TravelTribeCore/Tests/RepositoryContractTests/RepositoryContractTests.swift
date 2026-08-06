@@ -121,6 +121,83 @@ struct ExpenseRepositoryContractTests {
     }
 }
 
+@Suite("Traveler repository contract")
+struct TravelerRepositoryContractTests {
+
+    private func makeRepo() -> any TravelerRepository { InMemoryTravelerRepository() }
+
+    private func sampleTraveler(ids: inout DeterministicIDs, displayName: String = "Alex") -> Traveler {
+        let id: TravelerID = ids.next()
+        return Traveler(
+            id: id,
+            displayName: displayName,
+            metadata: RecordMetadata.created(by: id, at: Date(timeIntervalSince1970: 1_800_000_000))
+        )
+    }
+
+    @Test("An upserted traveler can be read back")
+    func upsertAndRead() async throws {
+        var ids = DeterministicIDs(seed: 61)
+        let repo = makeRepo()
+        let traveler = sampleTraveler(ids: &ids)
+
+        try await repo.upsert(traveler)
+        let loaded = try await repo.traveler(id: traveler.id)
+        #expect(loaded?.id == traveler.id)
+        #expect(loaded?.displayName == "Alex")
+    }
+
+    @Test("A stale upsert does not clobber a newer record")
+    func mergeKeepsNewer() async throws {
+        var ids = DeterministicIDs(seed: 62)
+        let repo = makeRepo()
+        var traveler = sampleTraveler(ids: &ids)
+
+        traveler.metadata.lamport = 5
+        traveler.displayName = "Newer"
+        try await repo.upsert(traveler)
+
+        var stale = traveler
+        stale.metadata.lamport = 2
+        stale.displayName = "Older"
+        try await repo.upsert(stale)
+
+        #expect(try await repo.traveler(id: traveler.id)?.displayName == "Newer")
+    }
+
+    @Test("A soft-deleted traveler disappears from reads")
+    func softDelete() async throws {
+        var ids = DeterministicIDs(seed: 63)
+        let repo = makeRepo()
+        var traveler = sampleTraveler(ids: &ids)
+
+        try await repo.upsert(traveler)
+        traveler.metadata.markDeleted(by: traveler.id, at: Date(timeIntervalSince1970: 1_800_000_100))
+        try await repo.upsert(traveler)
+
+        #expect(try await repo.traveler(id: traveler.id) == nil)
+    }
+
+    @Test("Observing a traveler delivers updates")
+    func observeStream() async throws {
+        var ids = DeterministicIDs(seed: 64)
+        let repo = InMemoryTravelerRepository()
+        let traveler = sampleTraveler(ids: &ids)
+
+        let task = Task {
+            for await snapshot in repo.observeTraveler(id: traveler.id) where snapshot != nil {
+                return snapshot
+            }
+            return nil
+        }
+        try await Task.sleep(nanoseconds: 10_000_000)
+        try await repo.upsert(traveler)
+
+        let observed = await task.value
+        #expect(observed?.id == traveler.id)
+    }
+}
+
 @Suite("Mutation outbox contract")
 struct MutationOutboxContractTests {
 
@@ -130,10 +207,12 @@ struct MutationOutboxContractTests {
         let outbox = InMemoryMutationOutbox()
 
         func mutation(lamport: UInt64) -> Mutation {
-            Mutation(
+            let author: TravelerID = ids.next()
+            return Mutation(
                 id: ids.next(), entityKind: .expense, entityID: "e\(lamport)",
                 operation: .upsert, payload: Data(), lamport: lamport,
-                createdAt: Date(timeIntervalSince1970: 1_800_000_000)
+                createdAt: Date(timeIntervalSince1970: 1_800_000_000),
+                lastModifiedBy: author.uuidString
             )
         }
 
@@ -150,12 +229,15 @@ struct MutationOutboxContractTests {
     func acknowledge() async throws {
         var ids = DeterministicIDs(seed: 8)
         let outbox = InMemoryMutationOutbox()
+        let author: TravelerID = ids.next()
         let first = Mutation(id: ids.next(), entityKind: .trip, entityID: "t1",
                              operation: .upsert, payload: Data(), lamport: 1,
-                             createdAt: Date(timeIntervalSince1970: 1_800_000_000))
+                             createdAt: Date(timeIntervalSince1970: 1_800_000_000),
+                             lastModifiedBy: author.uuidString)
         let second = Mutation(id: ids.next(), entityKind: .trip, entityID: "t2",
                               operation: .upsert, payload: Data(), lamport: 2,
-                              createdAt: Date(timeIntervalSince1970: 1_800_000_000))
+                              createdAt: Date(timeIntervalSince1970: 1_800_000_000),
+                              lastModifiedBy: author.uuidString)
         try await outbox.enqueue(first)
         try await outbox.enqueue(second)
 

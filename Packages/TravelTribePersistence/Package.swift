@@ -22,12 +22,21 @@ let package = Package(
     ],
     dependencies: [
         .package(path: "../TravelTribeCore"),
+        // The umbrella `Supabase` product (not the individual Auth/PostgREST/Storage
+        // products) so `SupabaseClient` auto-syncs the current auth session's access
+        // token into every database/storage request — hand-rolling that header
+        // synchronization between separate clients is a real correctness risk this
+        // avoids. It transitively links Realtime even though nothing here calls it (the
+        // sync design is pull-on-load + push-on-write, no live websocket layer) — that's
+        // a safe, unused-but-compiled tradeoff, not a behavior risk.
+        .package(url: "https://github.com/supabase/supabase-swift", from: "2.0.0"),
     ],
     targets: [
         .target(
             name: "TTPersistenceSwiftData",
             dependencies: [
                 .product(name: "TravelTribeCore", package: "TravelTribeCore"),
+                .product(name: "Supabase", package: "supabase-swift"),
             ],
             swiftSettings: commonSwiftSettings
         ),

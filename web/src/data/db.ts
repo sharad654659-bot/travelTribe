@@ -38,6 +38,17 @@ export interface StoredMetadata {
   deletedAt?: Date
 }
 
+export interface StoredTraveler {
+  id: string
+  displayName: string
+  email?: string
+  avatar?: unknown
+  homeCountry?: string
+  preferredCurrency?: unknown
+  preferredLanguage?: string
+  metadata: StoredMetadata
+}
+
 export interface StoredMembership {
   id: string
   tripID: string
@@ -166,6 +177,23 @@ export interface StoredMedia {
   blob: Blob
 }
 
+/** A queued outbox mutation, mirroring native's `MutationEntity` — see `core/domain/
+ * mutation.ts`. `payload` is already the SyncCoding-encoded JSON string; nothing here
+ * re-derives it. */
+export interface StoredMutation {
+  id: string
+  entityKind: string
+  entityID: string
+  operation: string
+  payload: string
+  lamport: bigint
+  createdAt: Date
+  tripID?: string
+  lastModifiedBy: string
+  deletedAt?: Date
+  extraColumns: Record<string, string>
+}
+
 export class TravelTribeDB extends Dexie {
   trips!: EntityTable<StoredTrip, 'id'>
   memberships!: EntityTable<StoredMembership, 'id'>
@@ -177,6 +205,8 @@ export class TravelTribeDB extends Dexie {
   comments!: EntityTable<StoredComment, 'id'>
   chatMessages!: EntityTable<StoredChatMessage, 'id'>
   media!: EntityTable<StoredMedia, 'id'>
+  travelers!: EntityTable<StoredTraveler, 'id'>
+  mutations!: EntityTable<StoredMutation, 'id'>
 
   constructor(name = 'travel-tribe') {
     super(name)
@@ -191,6 +221,18 @@ export class TravelTribeDB extends Dexie {
       comments: 'id, tripID, suggestionID',
       chatMessages: 'id, tripID, sentAt',
       media: 'id',
+    })
+    // A traveler's own synced profile (display name, avatar, preferences) — global and
+    // shared across every trip they're part of, distinct from the trip-scoped `memberships`
+    // table. Added in a new version rather than folded into version(1) so Dexie upgrades
+    // any already-created local database cleanly instead of requiring a wipe.
+    this.version(2).stores({
+      travelers: 'id',
+    })
+    // The sync outbox — see core/domain/mutation.ts. Indexed by lamport so the drainer
+    // can read pending mutations oldest-first without a full-table scan.
+    this.version(3).stores({
+      mutations: 'id, lamport',
     })
   }
 }

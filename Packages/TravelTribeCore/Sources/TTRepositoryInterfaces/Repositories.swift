@@ -101,6 +101,15 @@ public protocol ChatRepository: Sendable {
     func observeMessages(tripID: TripID) -> AsyncStream<[ChatMessage]>
 }
 
+/// A traveler's own synced profile — display name, avatar, and preferences. Distinct from
+/// `Membership`, which is the trip-scoped role a traveler holds within one trip; a
+/// `Traveler` record is global and shared across every trip they're part of.
+public protocol TravelerRepository: Sendable {
+    func traveler(id: TravelerID) async throws(RepositoryError) -> Traveler?
+    func upsert(_ traveler: Traveler) async throws(RepositoryError)
+    func observeTraveler(id: TravelerID) -> AsyncStream<Traveler?>
+}
+
 public protocol ExpenseRepository: Sendable {
     func expenses(tripID: TripID) async throws(RepositoryError) -> [Expense]
     func settlements(tripID: TripID) async throws(RepositoryError) -> [Settlement]

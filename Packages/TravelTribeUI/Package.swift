@@ -22,6 +22,7 @@ let package = Package(
     dependencies: [
         .package(path: "../TravelTribeCore"),
         .package(path: "../TravelTribePersistence"),
+        .package(url: "https://github.com/supabase/supabase-swift", from: "2.0.0"),
     ],
     targets: [
         .target(
@@ -34,6 +35,7 @@ let package = Package(
                 "TTDesignSystem",
                 .product(name: "TravelTribeCore", package: "TravelTribeCore"),
                 .product(name: "TravelTribePersistence", package: "TravelTribePersistence"),
+                .product(name: "Supabase", package: "supabase-swift"),
             ],
             swiftSettings: commonSwiftSettings
         ),

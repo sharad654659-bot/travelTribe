@@ -2,6 +2,7 @@ import { markDeleted } from '../../core/domain/recordMetadata'
 import type { Expense, Settlement } from '../../core/domain/expense'
 import type { ExpenseID, TravelerID, TripID } from '../../core/domain/identifiers'
 import { ttidToString } from '../../core/foundation/ttid'
+import { enqueueMutation } from '../sync/enqueueMutation'
 import { db, type TravelTribeDB } from '../db'
 import { fromStoredExpense, fromStoredSettlement, toStoredExpense, toStoredSettlement } from '../mapping'
 
@@ -40,6 +41,7 @@ export class ExpenseRepository {
     const existing = await this.database.expenses.get(key)
     if (existing !== undefined && existing.metadata.lamport > expense.metadata.lamport) return
     await this.database.expenses.put(toStoredExpense(expense))
+    await enqueueMutation(this.database, expense, 'expense', key, { tripID: ttidToString(expense.tripID) })
   }
 
   async upsertSettlement(settlement: Settlement): Promise<void> {
@@ -47,6 +49,7 @@ export class ExpenseRepository {
     const existing = await this.database.settlements.get(key)
     if (existing !== undefined && existing.metadata.lamport > settlement.metadata.lamport) return
     await this.database.settlements.put(toStoredSettlement(settlement))
+    await enqueueMutation(this.database, settlement, 'settlement', key, { tripID: ttidToString(settlement.tripID) })
   }
 
   async softDeleteExpense(expenseId: ExpenseID, author: TravelerID, instant: Date): Promise<void> {
@@ -54,8 +57,8 @@ export class ExpenseRepository {
     const row = await this.database.expenses.get(key)
     if (row === undefined) return
     const expense = fromStoredExpense(row)
-    await this.database.expenses.put(
-      toStoredExpense({ ...expense, metadata: markDeleted(expense.metadata, author, instant) })
-    )
+    const deleted = { ...expense, metadata: markDeleted(expense.metadata, author, instant) }
+    await this.database.expenses.put(toStoredExpense(deleted))
+    await enqueueMutation(this.database, deleted, 'expense', key, { tripID: ttidToString(deleted.tripID) })
   }
 }

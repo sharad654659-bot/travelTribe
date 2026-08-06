@@ -187,6 +187,21 @@ final class CommentEntity {
 }
 
 @Model
+final class TravelerEntity {
+    @Attribute(.unique) var travelerID: String
+    var isDeleted: Bool
+    var lamport: Int
+    var payload: Data
+
+    init(travelerID: String, isDeleted: Bool, lamport: Int, payload: Data) {
+        self.travelerID = travelerID
+        self.isDeleted = isDeleted
+        self.lamport = lamport
+        self.payload = payload
+    }
+}
+
+@Model
 final class MutationEntity {
     @Attribute(.unique) var mutationID: String
     var lamport: Int
@@ -212,6 +227,7 @@ enum TravelTribeSchema {
         VoteEntity.self,
         CommentEntity.self,
         ChatMessageEntity.self,
+        TravelerEntity.self,
         MutationEntity.self,
     ]
 }

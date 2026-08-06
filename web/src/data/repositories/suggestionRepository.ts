@@ -2,6 +2,7 @@ import { markDeleted } from '../../core/domain/recordMetadata'
 import type { Comment, Suggestion, Vote } from '../../core/domain/suggestion'
 import type { TravelerID, TripID } from '../../core/domain/identifiers'
 import { ttidToString } from '../../core/foundation/ttid'
+import { enqueueMutation } from '../sync/enqueueMutation'
 import { db, type TravelTribeDB } from '../db'
 import {
   fromStoredComment, fromStoredSuggestion, fromStoredVote,
@@ -49,6 +50,9 @@ export class SuggestionRepository {
     const existing = await this.database.suggestions.get(key)
     if (existing !== undefined && existing.metadata.lamport > suggestion.metadata.lamport) return
     await this.database.suggestions.put(toStoredSuggestion(suggestion))
+    await enqueueMutation(this.database, suggestion, 'suggestion', key, {
+      tripID: ttidToString(suggestion.tripID),
+    })
   }
 
   private async tripIdForSuggestion(suggestionId: string): Promise<string> {
@@ -63,6 +67,10 @@ export class SuggestionRepository {
     const existing = await this.database.votes.get(key)
     if (existing !== undefined && existing.metadata.lamport > vote.metadata.lamport) return
     await this.database.votes.put(toStoredVote(vote, tripId))
+    await enqueueMutation(this.database, vote, 'vote', key, {
+      tripID: tripId,
+      extraColumns: { suggestion_id: ttidToString(vote.suggestionID) },
+    })
   }
 
   async upsertComment(comment: Comment): Promise<void> {
@@ -71,14 +79,20 @@ export class SuggestionRepository {
     const existing = await this.database.comments.get(key)
     if (existing !== undefined && existing.metadata.lamport > comment.metadata.lamport) return
     await this.database.comments.put(toStoredComment(comment, tripId))
+    await enqueueMutation(this.database, comment, 'comment', key, {
+      tripID: tripId,
+      extraColumns: { suggestion_id: ttidToString(comment.suggestionID) },
+    })
   }
 
   async softDeleteSuggestion(suggestionId: string, author: TravelerID, instant: Date): Promise<void> {
     const row = await this.database.suggestions.get(suggestionId)
     if (row === undefined) return
     const suggestion = fromStoredSuggestion(row)
-    await this.database.suggestions.put(
-      toStoredSuggestion({ ...suggestion, metadata: markDeleted(suggestion.metadata, author, instant) })
-    )
+    const deleted = { ...suggestion, metadata: markDeleted(suggestion.metadata, author, instant) }
+    await this.database.suggestions.put(toStoredSuggestion(deleted))
+    await enqueueMutation(this.database, deleted, 'suggestion', suggestionId, {
+      tripID: ttidToString(deleted.tripID),
+    })
   }
 }

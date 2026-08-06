@@ -223,4 +223,46 @@ enum Mapping {
         entity.lamport = Int(message.metadata.lamport)
         entity.payload = try encoder.encode(message)
     }
+
+    // MARK: Traveler
+
+    static func entity(from traveler: Traveler) throws -> TravelerEntity {
+        TravelerEntity(
+            travelerID: traveler.id.uuidString,
+            isDeleted: traveler.metadata.isDeleted,
+            lamport: Int(traveler.metadata.lamport),
+            payload: try encoder.encode(traveler)
+        )
+    }
+
+    static func traveler(from entity: TravelerEntity) throws -> Traveler {
+        try decoder.decode(Traveler.self, from: entity.payload)
+    }
+
+    static func apply(_ traveler: Traveler, to entity: TravelerEntity) throws {
+        entity.isDeleted = traveler.metadata.isDeleted
+        entity.lamport = Int(traveler.metadata.lamport)
+        entity.payload = try encoder.encode(traveler)
+    }
+
+    // MARK: Mutation (outbox)
+    //
+    // Unlike every other entity above, a `Mutation`'s own `payload` field must already be
+    // encoded via `SyncCoding` (ISO-8601 dates) by the caller, since that inner blob is
+    // exactly what gets pushed to Supabase unchanged. The OUTER `MutationEntity.payload`
+    // below — wrapping the whole `Mutation` struct for local on-disk storage — uses this
+    // file's own local encoder like everything else, since it never leaves the device as-is;
+    // the drainer reads it back, decodes it, and pushes the inner payload separately.
+
+    static func entity(from mutation: Mutation) throws -> MutationEntity {
+        MutationEntity(
+            mutationID: mutation.id.uuidString,
+            lamport: Int(mutation.lamport),
+            payload: try encoder.encode(mutation)
+        )
+    }
+
+    static func mutation(from entity: MutationEntity) throws -> Mutation {
+        try decoder.decode(Mutation.self, from: entity.payload)
+    }
 }

@@ -12,6 +12,7 @@
     "verify": "bash scripts/verify.sh"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.112.2",
     "date-fns": "^4.4.0",
     "date-fns-tz": "^3.2.0",
     "dexie": "^4.4.4",

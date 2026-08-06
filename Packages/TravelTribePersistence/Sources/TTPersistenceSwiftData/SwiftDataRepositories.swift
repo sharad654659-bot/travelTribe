@@ -13,6 +13,32 @@ import TTRepositoryInterfaces
 // AsyncStream — deliberately not SwiftData `@Query`, which would couple every SwiftUI view
 // to SwiftData and defeat the repository abstraction.
 
+/// Builds the outbox `MutationEntity` for a just-written domain record, using the sync
+/// wire coder (`SyncCoding`, ISO-8601 dates) for its inner payload — not `Mapping`'s local
+/// encoder — since this is exactly what the drainer eventually pushes to Supabase
+/// unchanged. Callers pass the FINAL resolved value (post-merge, if a merge happened),
+/// never the raw incoming argument, so a losing/stale write never gets enqueued as if it
+/// won.
+private func mutationEntity<T: SyncableRecord>(
+    for record: T, kind: EntityKind, entityID: String,
+    tripID: String? = nil, extraColumns: [String: String] = [:]
+) throws -> MutationEntity {
+    let mutation = Mutation(
+        id: MutationID.generate(),
+        entityKind: kind,
+        entityID: entityID,
+        operation: .upsert,
+        payload: try SyncCoding.encoder.encode(record),
+        lamport: record.metadata.lamport,
+        createdAt: record.metadata.lastModifiedAt,
+        tripID: tripID,
+        lastModifiedBy: record.metadata.lastModifiedBy.uuidString,
+        deletedAt: record.metadata.deletedAt,
+        extraColumns: extraColumns
+    )
+    return try Mapping.entity(from: mutation)
+}
+
 @ModelActor
 actor SwiftDataTripRepository: TripRepository {
     private let hub = StreamBroadcaster<[Trip]>()
@@ -46,14 +72,18 @@ actor SwiftDataTripRepository: TripRepository {
             let key = trip.id.uuidString
             var descriptor = FetchDescriptor<TripEntity>(predicate: #Predicate { $0.tripID == key })
             descriptor.fetchLimit = 1
+            let finalTrip: Trip
             if let existing = try modelContext.fetch(descriptor).first {
                 // Merge, so a late stale copy cannot overwrite a newer one — the same rule
                 // the in-memory reference repository follows.
                 let merged = Trip.merge(try Mapping.trip(from: existing), trip)
                 try Mapping.apply(merged, to: existing)
+                finalTrip = merged
             } else {
                 modelContext.insert(try Mapping.entity(from: trip))
+                finalTrip = trip
             }
+            modelContext.insert(try mutationEntity(for: finalTrip, kind: .trip, entityID: key))
             try modelContext.save()
             broadcast()
         } catch {
@@ -72,6 +102,7 @@ actor SwiftDataTripRepository: TripRepository {
             var trip = try Mapping.trip(from: entity)
             trip.metadata.markDeleted(by: author, at: instant)
             try Mapping.apply(trip, to: entity)
+            modelContext.insert(try mutationEntity(for: trip, kind: .trip, entityID: key))
             try modelContext.save()
             broadcast()
         } catch let error as RepositoryError {
@@ -133,12 +164,19 @@ actor SwiftDataExpenseRepository: ExpenseRepository {
             let key = expense.id.uuidString
             var descriptor = FetchDescriptor<ExpenseEntity>(predicate: #Predicate { $0.expenseID == key })
             descriptor.fetchLimit = 1
+            let finalExpense: Expense
             if let existing = try modelContext.fetch(descriptor).first {
                 let merged = Expense.merge(try Mapping.expense(from: existing), expense)
                 try Mapping.apply(merged, to: existing)
+                finalExpense = merged
             } else {
                 modelContext.insert(try Mapping.entity(from: expense))
+                finalExpense = expense
             }
+            modelContext.insert(try mutationEntity(
+                for: finalExpense, kind: .expense, entityID: key,
+                tripID: finalExpense.tripID.uuidString
+            ))
             try modelContext.save()
             broadcast(expense.tripID)
         } catch {
@@ -151,12 +189,19 @@ actor SwiftDataExpenseRepository: ExpenseRepository {
             let key = settlement.id.uuidString
             var descriptor = FetchDescriptor<SettlementEntity>(predicate: #Predicate { $0.settlementID == key })
             descriptor.fetchLimit = 1
+            let finalSettlement: Settlement
             if let existing = try modelContext.fetch(descriptor).first {
                 let merged = Settlement.merge(try Mapping.settlement(from: existing), settlement)
                 try Mapping.apply(merged, to: existing)
+                finalSettlement = merged
             } else {
                 modelContext.insert(try Mapping.entity(from: settlement))
+                finalSettlement = settlement
             }
+            modelContext.insert(try mutationEntity(
+                for: finalSettlement, kind: .settlement, entityID: key,
+                tripID: finalSettlement.tripID.uuidString
+            ))
             try modelContext.save()
             broadcast(settlement.tripID)
         } catch {
@@ -175,6 +220,10 @@ actor SwiftDataExpenseRepository: ExpenseRepository {
             var expense = try Mapping.expense(from: entity)
             expense.metadata.markDeleted(by: author, at: instant)
             try Mapping.apply(expense, to: entity)
+            modelContext.insert(try mutationEntity(
+                for: expense, kind: .expense, entityID: key,
+                tripID: expense.tripID.uuidString
+            ))
             try modelContext.save()
             broadcast(expense.tripID)
         } catch let error as RepositoryError {
@@ -267,6 +316,10 @@ actor SwiftDataItineraryRepository: ItineraryRepository {
             var item = try Mapping.item(from: entity)
             item.metadata.markDeleted(by: author, at: instant)
             try Mapping.apply(item, to: entity)
+            modelContext.insert(try mutationEntity(
+                for: item, kind: .itineraryItem, entityID: key,
+                tripID: item.tripID.uuidString
+            ))
             try modelContext.save()
             broadcast(item.tripID)
         } catch let error as RepositoryError {
@@ -287,16 +340,25 @@ actor SwiftDataItineraryRepository: ItineraryRepository {
         broadcast(tripID)
     }
 
+    /// Shared by both `upsert(_ item:)` and the batch `upsert(_ items:)` — each item enqueues
+    /// its own mutation here, so a batch reorder produces N mutations, not one.
     private func upsertOne(_ item: ItineraryItem) throws {
         let key = item.id.uuidString
         var descriptor = FetchDescriptor<ItineraryItemEntity>(predicate: #Predicate { $0.itemID == key })
         descriptor.fetchLimit = 1
+        let finalItem: ItineraryItem
         if let existing = try modelContext.fetch(descriptor).first {
             let merged = ItineraryItem.merge(try Mapping.item(from: existing), item)
             try Mapping.apply(merged, to: existing)
+            finalItem = merged
         } else {
             modelContext.insert(try Mapping.entity(from: item))
+            finalItem = item
         }
+        modelContext.insert(try mutationEntity(
+            for: finalItem, kind: .itineraryItem, entityID: key,
+            tripID: finalItem.tripID.uuidString
+        ))
     }
 
     private func fetchItems(tripID: TripID) throws -> [ItineraryItem] {
@@ -338,12 +400,20 @@ actor SwiftDataMembershipRepository: MembershipRepository {
             let key = membership.id.uuidString
             var descriptor = FetchDescriptor<MembershipEntity>(predicate: #Predicate { $0.membershipID == key })
             descriptor.fetchLimit = 1
+            let finalMembership: Membership
             if let existing = try modelContext.fetch(descriptor).first {
                 let merged = Membership.merge(try Mapping.membership(from: existing), membership)
                 try Mapping.apply(merged, to: existing)
+                finalMembership = merged
             } else {
                 modelContext.insert(try Mapping.entity(from: membership))
+                finalMembership = membership
             }
+            modelContext.insert(try mutationEntity(
+                for: finalMembership, kind: .membership, entityID: key,
+                tripID: finalMembership.tripID.uuidString,
+                extraColumns: ["traveler_id": finalMembership.travelerID.uuidString]
+            ))
             try modelContext.save()
             broadcast(membership.tripID)
         } catch {
@@ -363,6 +433,11 @@ actor SwiftDataMembershipRepository: MembershipRepository {
             let tripID = membership.tripID
             membership.metadata.markDeleted(by: author, at: instant)
             try Mapping.apply(membership, to: entity)
+            modelContext.insert(try mutationEntity(
+                for: membership, kind: .membership, entityID: key,
+                tripID: tripID.uuidString,
+                extraColumns: ["traveler_id": membership.travelerID.uuidString]
+            ))
             try modelContext.save()
             broadcast(tripID)
         } catch let error as RepositoryError {
@@ -414,12 +489,19 @@ actor SwiftDataChatRepository: ChatRepository {
             let key = message.id.uuidString
             var descriptor = FetchDescriptor<ChatMessageEntity>(predicate: #Predicate { $0.messageID == key })
             descriptor.fetchLimit = 1
+            let finalMessage: ChatMessage
             if let existing = try modelContext.fetch(descriptor).first {
                 let merged = ChatMessage.merge(try Mapping.message(from: existing), message)
                 try Mapping.apply(merged, to: existing)
+                finalMessage = merged
             } else {
                 modelContext.insert(try Mapping.entity(from: message))
+                finalMessage = message
             }
+            modelContext.insert(try mutationEntity(
+                for: finalMessage, kind: .chatMessage, entityID: key,
+                tripID: finalMessage.tripID.uuidString
+            ))
             try modelContext.save()
             broadcast(message.tripID)
         } catch {
@@ -487,12 +569,19 @@ actor SwiftDataSuggestionRepository: SuggestionRepository {
             let key = suggestion.id.uuidString
             var descriptor = FetchDescriptor<SuggestionEntity>(predicate: #Predicate { $0.suggestionID == key })
             descriptor.fetchLimit = 1
+            let finalSuggestion: Suggestion
             if let existing = try modelContext.fetch(descriptor).first {
                 let merged = Suggestion.merge(try Mapping.suggestion(from: existing), suggestion)
                 try Mapping.apply(merged, to: existing)
+                finalSuggestion = merged
             } else {
                 modelContext.insert(try Mapping.entity(from: suggestion))
+                finalSuggestion = suggestion
             }
+            modelContext.insert(try mutationEntity(
+                for: finalSuggestion, kind: .suggestion, entityID: key,
+                tripID: finalSuggestion.tripID.uuidString
+            ))
             try modelContext.save()
             broadcastSuggestions(suggestion.tripID)
         } catch {
@@ -511,12 +600,20 @@ actor SwiftDataSuggestionRepository: SuggestionRepository {
             let key = vote.id.uuidString
             var descriptor = FetchDescriptor<VoteEntity>(predicate: #Predicate { $0.voteID == key })
             descriptor.fetchLimit = 1
+            let finalVote: Vote
             if let existing = try modelContext.fetch(descriptor).first {
                 let merged = Vote.merge(try Mapping.vote(from: existing), vote)
                 try Mapping.apply(merged, to: existing)
+                finalVote = merged
             } else {
                 modelContext.insert(try Mapping.entity(from: vote, tripID: tripIDString))
+                finalVote = vote
             }
+            modelContext.insert(try mutationEntity(
+                for: finalVote, kind: .vote, entityID: key,
+                tripID: tripIDString,
+                extraColumns: ["suggestion_id": finalVote.suggestionID.uuidString]
+            ))
             try modelContext.save()
             if let tripID = TripID(uuidString: tripIDString) {
                 broadcastVotes(tripID)
@@ -537,12 +634,20 @@ actor SwiftDataSuggestionRepository: SuggestionRepository {
             let key = comment.id.uuidString
             var descriptor = FetchDescriptor<CommentEntity>(predicate: #Predicate { $0.commentID == key })
             descriptor.fetchLimit = 1
+            let finalComment: Comment
             if let existing = try modelContext.fetch(descriptor).first {
                 let merged = Comment.merge(try Mapping.comment(from: existing), comment)
                 try Mapping.apply(merged, to: existing)
+                finalComment = merged
             } else {
                 modelContext.insert(try Mapping.entity(from: comment, tripID: tripIDString))
+                finalComment = comment
             }
+            modelContext.insert(try mutationEntity(
+                for: finalComment, kind: .comment, entityID: key,
+                tripID: tripIDString,
+                extraColumns: ["suggestion_id": finalComment.suggestionID.uuidString]
+            ))
             try modelContext.save()
             if let tripID = TripID(uuidString: tripIDString) {
                 broadcastComments(tripID)
@@ -633,5 +738,64 @@ actor SwiftDataSuggestionRepository: SuggestionRepository {
     private func broadcastComments(_ tripID: TripID) {
         guard observedTrip == nil || observedTrip == tripID else { return }
         commentsHub.broadcast((try? fetchComments(tripID: tripID)) ?? [])
+    }
+}
+
+@ModelActor
+actor SwiftDataTravelerRepository: TravelerRepository {
+    private let hub = StreamBroadcaster<Traveler?>()
+    private var observedTraveler: TravelerID?
+
+    func traveler(id: TravelerID) throws(RepositoryError) -> Traveler? {
+        do { return try fetchTraveler(id: id) }
+        catch { throw .storageFailure(description: String(describing: error)) }
+    }
+
+    func upsert(_ traveler: Traveler) throws(RepositoryError) {
+        do {
+            let key = traveler.id.uuidString
+            var descriptor = FetchDescriptor<TravelerEntity>(predicate: #Predicate { $0.travelerID == key })
+            descriptor.fetchLimit = 1
+            let finalTraveler: Traveler
+            if let existing = try modelContext.fetch(descriptor).first {
+                let merged = Traveler.merge(try Mapping.traveler(from: existing), traveler)
+                try Mapping.apply(merged, to: existing)
+                finalTraveler = merged
+            } else {
+                modelContext.insert(try Mapping.entity(from: traveler))
+                finalTraveler = traveler
+            }
+            modelContext.insert(try mutationEntity(for: finalTraveler, kind: .traveler, entityID: key))
+            try modelContext.save()
+            broadcast(traveler.id)
+        } catch {
+            throw .storageFailure(description: String(describing: error))
+        }
+    }
+
+    nonisolated func observeTraveler(id: TravelerID) -> AsyncStream<Traveler?> {
+        let stream = hub.stream()
+        Task { await self.beginObserving(id) }
+        return stream
+    }
+
+    private func beginObserving(_ id: TravelerID) {
+        observedTraveler = id
+        broadcast(id)
+    }
+
+    private func fetchTraveler(id: TravelerID) throws -> Traveler? {
+        let key = id.uuidString
+        var descriptor = FetchDescriptor<TravelerEntity>(
+            predicate: #Predicate { $0.travelerID == key && !$0.isDeleted }
+        )
+        descriptor.fetchLimit = 1
+        guard let entity = try modelContext.fetch(descriptor).first else { return nil }
+        return try Mapping.traveler(from: entity)
+    }
+
+    private func broadcast(_ id: TravelerID) {
+        guard observedTraveler == nil || observedTraveler == id else { return }
+        hub.broadcast(try? fetchTraveler(id: id))
     }
 }

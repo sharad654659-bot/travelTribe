@@ -1,19 +1,21 @@
 import { createContext, useContext, type ReactNode } from 'react'
-import { CURRENT_USER_ID } from '../data/sampleDataSeeder'
 import type { TravelerID } from '../core/domain/identifiers'
 
 /**
- * The signed-in traveller. Milestone 1 has a single, fixed local identity — no
- * accounts/sync backend yet — mirroring the native app's `AppEnvironment.currentUser`.
- * A real context still exists (rather than importing the constant everywhere) so the
- * rest of the app doesn't hard-code an assumption that breaks the moment accounts land.
+ * The signed-in traveller. Backed by a real Supabase Auth session — `RootGate` resolves
+ * the session's user id into a local `Traveler` record and provides it here, mirroring
+ * native's `AppEnvironment.currentUser`. `undefined` outside a provider is a programmer
+ * error: every screen renders inside `RootGate`, which never mounts `children` until a
+ * traveller id is resolved.
  */
-const CurrentTravelerContext = createContext<TravelerID>(CURRENT_USER_ID)
+const CurrentTravelerContext = createContext<TravelerID | undefined>(undefined)
 
-export function CurrentTravelerProvider({ children }: { children: ReactNode }) {
-  return <CurrentTravelerContext.Provider value={CURRENT_USER_ID}>{children}</CurrentTravelerContext.Provider>
+export function CurrentTravelerProvider({ travelerID, children }: { travelerID: TravelerID; children: ReactNode }) {
+  return <CurrentTravelerContext.Provider value={travelerID}>{children}</CurrentTravelerContext.Provider>
 }
 
 export function useCurrentTravelerID(): TravelerID {
-  return useContext(CurrentTravelerContext)
+  const value = useContext(CurrentTravelerContext)
+  if (value === undefined) throw new Error('useCurrentTravelerID() called outside CurrentTravelerProvider')
+  return value
 }

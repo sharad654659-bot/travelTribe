@@ -2,6 +2,7 @@ import { markDeleted } from '../../core/domain/recordMetadata'
 import type { ItineraryItem } from '../../core/domain/itineraryItem'
 import type { ItineraryItemID, TravelerID, TripID } from '../../core/domain/identifiers'
 import { ttidToString } from '../../core/foundation/ttid'
+import { enqueueMutation } from '../sync/enqueueMutation'
 import { db, type TravelTribeDB } from '../db'
 import { fromStoredItineraryItem, toStoredItineraryItem } from '../mapping'
 
@@ -21,6 +22,7 @@ export class ItineraryRepository {
     const existing = await this.database.itineraryItems.get(key)
     if (existing !== undefined && existing.metadata.lamport > item.metadata.lamport) return
     await this.database.itineraryItems.put(toStoredItineraryItem(item))
+    await enqueueMutation(this.database, item, 'itineraryItem', key, { tripID: ttidToString(item.tripID) })
   }
 
   async upsert(item: ItineraryItem): Promise<void>
@@ -35,8 +37,8 @@ export class ItineraryRepository {
     const row = await this.database.itineraryItems.get(key)
     if (row === undefined) return
     const item = fromStoredItineraryItem(row)
-    await this.database.itineraryItems.put(
-      toStoredItineraryItem({ ...item, metadata: markDeleted(item.metadata, author, instant) })
-    )
+    const deleted = { ...item, metadata: markDeleted(item.metadata, author, instant) }
+    await this.database.itineraryItems.put(toStoredItineraryItem(deleted))
+    await enqueueMutation(this.database, deleted, 'itineraryItem', key, { tripID: ttidToString(deleted.tripID) })
   }
 }

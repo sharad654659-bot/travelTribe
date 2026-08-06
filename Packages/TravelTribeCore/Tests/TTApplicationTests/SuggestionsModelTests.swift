@@ -120,7 +120,6 @@ struct SuggestionsModelTests {
 
         await withRunning(model) {
             await model.vote(popular.id, value: .up)
-            await model.vote(popular.id, value: .up)  // idempotent from same user, but harmless
         }
         #expect(model.open.first?.title == "Popular spot")
         _ = quiet

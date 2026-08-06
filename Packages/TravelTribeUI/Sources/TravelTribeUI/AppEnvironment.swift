@@ -5,18 +5,19 @@ import TTDomain
 import TTFoundation
 import TTPersistenceSwiftData
 import TTRepositoryInterfaces
-import TTTestSupport
 
 /// The composition root: the single place concrete repositories, the clock, and the
 /// current user are wired together. Every view reaches its dependencies through this, so
-/// nothing below needs to know whether the store is SwiftData, in-memory, or a future
-/// synced backend.
+/// nothing below needs to know whether the store is SwiftData, in-memory, or a synced
+/// backend.
 @Observable
 @MainActor
 public final class AppEnvironment {
     public let tripRepository: any TripRepository
     public let itineraryRepository: any ItineraryRepository
     public let membershipRepository: any MembershipRepository
+    public let travelerRepository: any TravelerRepository
+    public let syncEngine: SupabaseSyncEngine
     public let clock: any TTClock
 
     /// One expense repository instance per trip, cached.
@@ -33,33 +34,33 @@ public final class AppEnvironment {
     /// One suggestion repository instance per trip, cached for the same live-broadcast reason.
     private var suggestionRepositories: [TripID: any SuggestionRepository] = [:]
 
-    /// The signed-in traveller. Milestone 1 has a single local identity; accounts and
-    /// invitations arrive with the sync backend.
+    /// The signed-in traveller — resolved from the real Supabase Auth session by
+    /// `RootView` before this environment is constructed (see `RootView.resolveCurrentUser`),
+    /// not built here, since resolving/creating the local `Traveler` record is async.
     public let currentUser: Traveler
 
     private let container: PersistenceContainer
 
-    public init(inMemory: Bool = false) {
+    /// - Parameters:
+    ///   - container: owned by `RootView` and passed in rather than constructed here, so
+    ///     the same store backs both the pre-sign-in traveler resolution step and every
+    ///     repository this environment hands out.
+    public init(container: PersistenceContainer, currentUser: Traveler) {
         // The real wall clock. A trip the user creates with today's dates must read as
         // upcoming — using a fixed demo clock made every new trip look "Completed",
         // because its real dates fell in the past relative to the frozen date. The sample
         // trip is instead seeded with dates relative to *now* (see SampleTripSeeder), so
         // the countdown demo still works.
         self.clock = SystemClock()
-
-        do {
-            container = try PersistenceContainer(inMemory: inMemory)
-        } catch {
-            // A store that cannot open is unrecoverable; fail loudly rather than limp on
-            // with no persistence.
-            fatalError("Could not open the Travel Tribe store: \(error)")
-        }
+        self.container = container
 
         tripRepository = container.tripRepository()
         itineraryRepository = container.itineraryRepository()
         membershipRepository = container.membershipRepository()
+        travelerRepository = container.travelerRepository()
+        syncEngine = container.syncEngine()
 
-        currentUser = SampleData.traveler(9_001, name: "You")
+        self.currentUser = currentUser
     }
 
     /// Seeds a demo trip on first launch so the app opens onto something to explore rather

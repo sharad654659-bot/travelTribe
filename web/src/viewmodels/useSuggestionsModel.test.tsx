@@ -29,7 +29,7 @@ function ownerContext(): PermissionContext {
 }
 
 function wrapper({ children }: { children: ReactNode }) {
-  return <CurrentTravelerProvider>{children}</CurrentTravelerProvider>
+  return <CurrentTravelerProvider travelerID={CURRENT_USER_ID}>{children}</CurrentTravelerProvider>
 }
 
 afterEach(async () => {

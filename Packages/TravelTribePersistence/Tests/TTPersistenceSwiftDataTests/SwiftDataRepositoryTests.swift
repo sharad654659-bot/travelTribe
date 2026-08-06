@@ -1,4 +1,5 @@
 import Foundation
+import Supabase
 import Testing
 import TTDomain
 import TTFoundation
@@ -295,5 +296,197 @@ struct SwiftDataSuggestionRepositoryTests {
         try await repo.upsert(stale)
 
         #expect(try await repo.suggestions(tripID: tripID).first?.title == "Newer")
+    }
+}
+
+@Suite("SwiftData traveler repository")
+struct SwiftDataTravelerRepositoryTests {
+
+    private func sampleTraveler(ids: inout DeterministicIDs, displayName: String = "Alex") -> Traveler {
+        let id: TravelerID = ids.next()
+        return Traveler(
+            id: id, displayName: displayName,
+            metadata: RecordMetadata.created(by: id, at: Date(timeIntervalSince1970: 1_800_000_000))
+        )
+    }
+
+    @Test("A traveler round-trips and can be fetched by id")
+    func roundTrip() async throws {
+        var ids = DeterministicIDs(seed: 30)
+        let repo = try PersistenceContainer(inMemory: true).travelerRepository()
+        let traveler = sampleTraveler(ids: &ids)
+
+        try await repo.upsert(traveler)
+        #expect(try await repo.traveler(id: traveler.id) == traveler)
+    }
+
+    @Test("A stale upsert does not clobber a newer record")
+    func mergeKeepsNewer() async throws {
+        var ids = DeterministicIDs(seed: 31)
+        let repo = try PersistenceContainer(inMemory: true).travelerRepository()
+        var traveler = sampleTraveler(ids: &ids)
+
+        traveler.metadata.lamport = 5
+        traveler.displayName = "Newer"
+        try await repo.upsert(traveler)
+
+        var stale = traveler
+        stale.metadata.lamport = 2
+        stale.displayName = "Older"
+        try await repo.upsert(stale)
+
+        #expect(try await repo.traveler(id: traveler.id)?.displayName == "Newer")
+    }
+
+    @Test("Observing a traveler delivers updates")
+    func observeStream() async throws {
+        var ids = DeterministicIDs(seed: 32)
+        let repo = try PersistenceContainer(inMemory: true).travelerRepository()
+        let traveler = sampleTraveler(ids: &ids)
+        try await repo.upsert(traveler)
+
+        let task = Task {
+            for await observed in repo.observeTraveler(id: traveler.id) where observed != nil {
+                return observed
+            }
+            return nil
+        }
+        let delivered = await task.value
+        #expect(delivered?.id == traveler.id)
+    }
+}
+
+/// Pure, network-free coverage of the one part of `SupabaseSyncEngine` with real logic:
+/// which Postgres table a mutation targets, and which columns its wire row carries.
+@Suite("Supabase sync engine wire row")
+struct SupabaseSyncEngineWireRowTests {
+
+    private func mutation(
+        kind: EntityKind, tripID: String? = nil, deletedAt: Date? = nil,
+        extraColumns: [String: String] = [:]
+    ) -> Mutation {
+        var ids = DeterministicIDs(seed: 50)
+        let author: TravelerID = ids.next()
+        return Mutation(
+            id: ids.next(), entityKind: kind, entityID: "e1", operation: .upsert,
+            payload: Data(#"{"title":"Dinner"}"#.utf8), lamport: 3,
+            createdAt: Date(timeIntervalSince1970: 1_800_000_000), tripID: tripID,
+            lastModifiedBy: author.uuidString, deletedAt: deletedAt, extraColumns: extraColumns
+        )
+    }
+
+    @Test("Every entity kind maps to its own table")
+    func tableNames() {
+        #expect(SupabaseSyncEngine.tableName(for: .trip) == "trips")
+        #expect(SupabaseSyncEngine.tableName(for: .membership) == "memberships")
+        #expect(SupabaseSyncEngine.tableName(for: .traveler) == "profiles")
+        #expect(SupabaseSyncEngine.tableName(for: .itineraryItem) == "itinerary_items")
+        #expect(SupabaseSyncEngine.tableName(for: .suggestion) == "suggestions")
+        #expect(SupabaseSyncEngine.tableName(for: .vote) == "votes")
+        #expect(SupabaseSyncEngine.tableName(for: .comment) == "comments")
+        #expect(SupabaseSyncEngine.tableName(for: .expense) == "expenses")
+        #expect(SupabaseSyncEngine.tableName(for: .settlement) == "settlements")
+        #expect(SupabaseSyncEngine.tableName(for: .chatMessage) == "chat_messages")
+    }
+
+    @Test("The row carries id, payload, lamport, and last_modified_by unconditionally")
+    func commonColumns() {
+        let m = mutation(kind: .expense, tripID: "trip-1")
+        let row = SupabaseSyncEngine.wireRow(for: m)
+        #expect(row["id"]?.stringValue == "e1")
+        #expect(row["lamport"]?.intValue == 3)
+        #expect(row["last_modified_by"]?.stringValue == m.lastModifiedBy)
+        #expect(row["payload"]?.objectValue?["title"]?.stringValue == "Dinner")
+    }
+
+    @Test("trip_id is included when present, omitted for trip/traveler mutations")
+    func tripIDColumn() {
+        #expect(SupabaseSyncEngine.wireRow(for: mutation(kind: .expense, tripID: "trip-1"))["trip_id"]?.stringValue == "trip-1")
+        #expect(SupabaseSyncEngine.wireRow(for: mutation(kind: .trip))["trip_id"] == nil)
+        #expect(SupabaseSyncEngine.wireRow(for: mutation(kind: .traveler))["trip_id"] == nil)
+    }
+
+    @Test("deleted_at is included only when the record is deleted")
+    func deletedAtColumn() {
+        let deleted = mutation(kind: .expense, tripID: "trip-1", deletedAt: Date(timeIntervalSince1970: 1_800_000_100))
+        #expect(SupabaseSyncEngine.wireRow(for: deleted)["deleted_at"]?.stringValue != nil)
+        #expect(SupabaseSyncEngine.wireRow(for: mutation(kind: .expense, tripID: "trip-1"))["deleted_at"] == nil)
+    }
+
+    @Test("extraColumns (e.g. traveler_id, suggestion_id) are carried through")
+    func extraColumnsPassThrough() {
+        let m = mutation(kind: .membership, tripID: "trip-1", extraColumns: ["traveler_id": "alex-1"])
+        #expect(SupabaseSyncEngine.wireRow(for: m)["traveler_id"]?.stringValue == "alex-1")
+    }
+}
+
+/// Runs the same expectations `MutationOutboxContractTests` (in `RepositoryContractTests`,
+/// against `InMemoryMutationOutbox`) runs, here against the real SwiftData implementation —
+/// the same acceptance-gate pattern every other SwiftData suite in this file follows.
+@Suite("SwiftData mutation outbox")
+struct SwiftDataMutationOutboxTests {
+
+    private func mutation(ids: inout DeterministicIDs, lamport: UInt64) -> Mutation {
+        let author: TravelerID = ids.next()
+        return Mutation(
+            id: ids.next(), entityKind: .expense, entityID: "e\(lamport)",
+            operation: .upsert, payload: Data(), lamport: lamport,
+            createdAt: Date(timeIntervalSince1970: 1_800_000_000),
+            lastModifiedBy: author.uuidString
+        )
+    }
+
+    @Test("Mutations are returned oldest-first by logical clock")
+    func orderedByLamport() async throws {
+        var ids = DeterministicIDs(seed: 40)
+        let outbox = try PersistenceContainer(inMemory: true).mutationOutbox()
+
+        try await outbox.enqueue(mutation(ids: &ids, lamport: 3))
+        try await outbox.enqueue(mutation(ids: &ids, lamport: 1))
+        try await outbox.enqueue(mutation(ids: &ids, lamport: 2))
+
+        let pending = try await outbox.pending(limit: 10)
+        #expect(pending.map(\.lamport) == [1, 2, 3])
+        #expect(try await outbox.pendingCount() == 3)
+    }
+
+    @Test("Acknowledged mutations are removed")
+    func acknowledge() async throws {
+        var ids = DeterministicIDs(seed: 41)
+        let outbox = try PersistenceContainer(inMemory: true).mutationOutbox()
+        let first = mutation(ids: &ids, lamport: 1)
+        let second = mutation(ids: &ids, lamport: 2)
+        try await outbox.enqueue(first)
+        try await outbox.enqueue(second)
+
+        try await outbox.acknowledge([first.id])
+        let pending = try await outbox.pending(limit: 10)
+        #expect(pending.map(\.id) == [second.id])
+    }
+
+    @Test("Upserting a trip through the repository enqueues a mutation in the same store")
+    func repositoryWriteEnqueuesMutation() async throws {
+        var ids = DeterministicIDs(seed: 42)
+        let container = try PersistenceContainer(inMemory: true)
+        let tripRepo = container.tripRepository()
+        let outbox = container.mutationOutbox()
+        let owner: TravelerID = ids.next()
+        let trip = Trip(
+            id: ids.next(), name: "Italy",
+            dateRange: CalendarDateRange(
+                start: CalendarDate(year: 2027, month: 6, day: 10)!,
+                end: CalendarDate(year: 2027, month: 6, day: 20)!
+            )!,
+            homeTimeZoneID: "Europe/Rome", baseCurrency: .eur,
+            metadata: RecordMetadata.created(by: owner, at: Date(timeIntervalSince1970: 1_800_000_000))
+        )
+
+        #expect(try await outbox.pendingCount() == 0)
+        try await tripRepo.upsert(trip)
+
+        let pending = try await outbox.pending(limit: 10)
+        #expect(pending.count == 1)
+        #expect(pending.first?.entityKind == .trip)
+        #expect(pending.first?.entityID == trip.id.uuidString)
     }
 }
