@@ -38,8 +38,8 @@ struct AddSuggestionView: View {
                         .lineLimit(2...5)
                 }
 
-                Section("Location") {
-                    TextField("Place name", text: $locationText)
+                Section("Address") {
+                    TextField("Address", text: $locationText)
                     if !locationText.trimmingCharacters(in: .whitespaces).isEmpty {
                         HStack {
                             Button {

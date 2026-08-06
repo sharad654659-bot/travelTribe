@@ -17,9 +17,20 @@ import { chatRepository } from '../viewmodels/useChatModel'
  * `main.tsx`'s `Root` did — relocated here since Next's `app/layout.tsx` is a server
  * component and this needs client-side state (IndexedDB access, login flow). */
 export function RootGate({ children }: { children: ReactNode }) {
-  const [profile, setProfile] = useState<LocalProfile | undefined>(() => loadProfile())
+  // `loadProfile()` reads localStorage, which doesn't exist during Next's server render —
+  // reading it in the initial state (even lazily) makes the server render LoginScreen
+  // while the client's first render already has the real profile, a hydration mismatch.
+  // Starting both at "unchecked" and reading localStorage in an effect keeps the very
+  // first client render identical to the server's.
+  const [profile, setProfile] = useState<LocalProfile | undefined>(undefined)
+  const [profileChecked, setProfileChecked] = useState(false)
   const [seeded, setSeeded] = useState(false)
   const isFreshLogin = useRef(false)
+
+  useEffect(() => {
+    setProfile(loadProfile())
+    setProfileChecked(true)
+  }, [])
 
   useEffect(() => {
     if (profile === undefined) return
@@ -30,6 +41,8 @@ export function RootGate({ children }: { children: ReactNode }) {
       .then(() => (isFreshLogin.current ? applyProfileToAllTrips(profile) : undefined))
       .finally(() => setSeeded(true))
   }, [profile])
+
+  if (!profileChecked) return <LoadingScreen />
 
   if (profile === undefined) {
     return (

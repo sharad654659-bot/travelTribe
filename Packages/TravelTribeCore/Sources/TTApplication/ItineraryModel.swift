@@ -70,7 +70,7 @@ public struct ItineraryDraft: Sendable {
     var originalKind: ItineraryKind?
     var originalMetadata: RecordMetadata?
     var cost: Money?
-    var place: PlaceRef?
+    public var place: PlaceRef?
     var originSuggestionID: SuggestionID?
 
     public var isEditing: Bool { originalMetadata != nil }

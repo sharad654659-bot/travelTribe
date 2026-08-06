@@ -72,7 +72,7 @@ export function AddSuggestionForm({
         </div>
 
         <div className={styles.field}>
-          <label htmlFor="s-location">Location</label>
+          <label htmlFor="s-location">Address</label>
           <input id="s-location" value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Rome, Italy" />
           {location.trim().length > 0 && (
             <div className={styles.mapButtons}>

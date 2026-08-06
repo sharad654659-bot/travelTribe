@@ -8,6 +8,7 @@ import TTFoundation
 /// Times are entered and composed in the trip's own time zone.
 struct EditItineraryItemView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
     @Environment(TribeModel.self) private var tribe
 
     private let draft: ItineraryDraft
@@ -20,6 +21,7 @@ struct EditItineraryItemView: View {
     @State private var startTime: Date
     @State private var endTime: Date
     @State private var hasEnd: Bool
+    @State private var addressText: String
     @State private var notes: String
     @State private var participants: Set<TravelerID>
     @State private var didSeedParticipants = false
@@ -34,6 +36,7 @@ struct EditItineraryItemView: View {
         _startTime = State(initialValue: draft.startsAt)
         _endTime = State(initialValue: draft.endsAt ?? draft.startsAt.addingTimeInterval(3_600))
         _hasEnd = State(initialValue: draft.endsAt != nil)
+        _addressText = State(initialValue: draft.place?.name ?? "")
         _notes = State(initialValue: draft.notes)
         _participants = State(initialValue: Set(draft.participants))
     }
@@ -56,6 +59,26 @@ struct EditItineraryItemView: View {
                     Toggle("Set end time", isOn: $hasEnd)
                     if hasEnd {
                         DatePicker("Ends", selection: $endTime, displayedComponents: .hourAndMinute)
+                    }
+                }
+
+                Section("Address") {
+                    TextField("Address", text: $addressText)
+                    if !addressText.trimmingCharacters(in: .whitespaces).isEmpty {
+                        HStack {
+                            Button {
+                                if let url = mapsSearchURL(scheme: .apple) { openURL(url) }
+                            } label: {
+                                Label("Apple Maps", systemImage: "map")
+                            }
+                            Spacer()
+                            Button {
+                                if let url = mapsSearchURL(scheme: .google) { openURL(url) }
+                            } label: {
+                                Label("Google Maps", systemImage: "map.fill")
+                            }
+                        }
+                        .font(.subheadline)
                     }
                 }
 
@@ -158,7 +181,26 @@ struct EditItineraryItemView: View {
         updated.startsAt = startsAt
         updated.endsAt = hasEnd ? combine(day: dayDate, time: endTime) : nil
         updated.day = CalendarDate(instant: startsAt, timeZoneIdentifier: draft.timeZoneID) ?? draft.day
+        let address = addressText.trimmingCharacters(in: .whitespaces)
+        updated.place = address.isEmpty ? nil : PlaceRef(name: address, latitude: 0, longitude: 0)
         onSave(updated)
         dismiss()
+    }
+
+    private enum MapsScheme { case apple, google }
+
+    private func mapsSearchURL(scheme: MapsScheme) -> URL? {
+        let query = addressText.trimmingCharacters(in: .whitespaces)
+        guard !query.isEmpty else { return nil }
+        switch scheme {
+        case .apple:
+            var components = URLComponents(string: "https://maps.apple.com/")
+            components?.queryItems = [URLQueryItem(name: "q", value: query)]
+            return components?.url
+        case .google:
+            var components = URLComponents(string: "https://www.google.com/maps/search/")
+            components?.queryItems = [URLQueryItem(name: "api", value: "1"), URLQueryItem(name: "query", value: query)]
+            return components?.url
+        }
     }
 }

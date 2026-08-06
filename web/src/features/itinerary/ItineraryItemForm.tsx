@@ -14,6 +14,11 @@ function toDateTimeLocal(date: Date): string {
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
+function mapsURL(query: string, apple: boolean): string {
+  const encoded = encodeURIComponent(query)
+  return apple ? `https://maps.apple.com/?q=${encoded}` : `https://www.google.com/maps/search/?api=1&query=${encoded}`
+}
+
 export function ItineraryItemForm({
   draft,
   members,
@@ -28,6 +33,7 @@ export function ItineraryItemForm({
   const [title, setTitle] = useState(draft.title)
   const [type, setType] = useState<ItineraryItemType>(draft.type)
   const [startsAt, setStartsAt] = useState(toDateTimeLocal(draft.startsAt))
+  const [address, setAddress] = useState(draft.place?.name ?? '')
   const [notes, setNotes] = useState(draft.notes)
   const [participants, setParticipants] = useState<TravelerID[]>(draft.participants)
 
@@ -41,6 +47,7 @@ export function ItineraryItemForm({
 
   function handleSave() {
     const parsed = new Date(startsAt)
+    const trimmedAddress = address.trim()
     onSave({
       ...draft,
       title,
@@ -50,6 +57,7 @@ export function ItineraryItemForm({
       day: { year: parsed.getFullYear(), month: parsed.getMonth() + 1, day: parsed.getDate() },
       notes,
       participants,
+      place: trimmedAddress.length > 0 ? { name: trimmedAddress, latitude: 0, longitude: 0 } : undefined,
     })
   }
 
@@ -77,6 +85,17 @@ export function ItineraryItemForm({
         <div className={styles.field}>
           <label htmlFor="item-starts">Starts</label>
           <input id="item-starts" type="datetime-local" value={startsAt} onChange={(e) => setStartsAt(e.target.value)} />
+        </div>
+
+        <div className={styles.field}>
+          <label htmlFor="item-address">Address</label>
+          <input id="item-address" value={address} onChange={(e) => setAddress(e.target.value)} placeholder="Colosseum, Rome" />
+          {address.trim().length > 0 && (
+            <div className={styles.mapButtons}>
+              <a href={mapsURL(address, true)} target="_blank" rel="noreferrer">📍 Apple Maps</a>
+              <a href={mapsURL(address, false)} target="_blank" rel="noreferrer">🗺️ Google Maps</a>
+            </div>
+          )}
         </div>
 
         <div className={styles.field}>
