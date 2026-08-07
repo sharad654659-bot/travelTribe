@@ -11,17 +11,12 @@ import { LoginScreen } from '../features/auth/LoginScreen'
 import { onAuthStateChange } from '../data/sync/supabaseAuth'
 import { runIdentityMigration } from '../data/sync/identityMigration'
 import { pull, push } from '../data/sync/syncEngine'
-import { seedSampleData } from '../data/sampleDataSeeder'
 import { tripRepository } from '../viewmodels/useTripListModel'
 import { membershipRepository } from '../viewmodels/useTribeModel'
-import { itineraryRepository } from '../viewmodels/useItineraryModel'
-import { expenseRepository } from '../viewmodels/useExpenseListModel'
-import { suggestionRepository } from '../viewmodels/useSuggestionsModel'
-import { chatRepository } from '../viewmodels/useChatModel'
 import { travelerRepository } from '../viewmodels/useTravelerModel'
 
-/** Gates the whole app behind a real Supabase Auth session, first-launch seeding, and an
- * initial sync pull/push — mirroring native's `RootView`/`SignedInRootView` split.
+/** Gates the whole app behind a real Supabase Auth session and an initial sync pull/push
+ * — mirroring native's `RootView`/`SignedInRootView` split.
  * `session === undefined` means "not checked yet" (Supabase restoring a persisted
  * session, or confirming there isn't one); `null` means signed out. */
 export function RootGate({ children }: { children: ReactNode }) {
@@ -69,17 +64,16 @@ export function RootGate({ children }: { children: ReactNode }) {
     return () => { cancelled = true }
   }, [session])
 
-  // Claims pre-existing local trips under the real identity, seeds demo data on a
-  // genuinely empty store, then does one pull/push round trip.
+  // Claims pre-existing local trips under the real identity, then does one pull/push
+  // round trip. Demo data is intentionally NOT seeded here: its trip carries fake
+  // co-traveler memberships (Mia/Leo/Ava) whose traveler_ids are seeded constants, never
+  // real auth users, so seeding into a synced store would push non-account rows up to
+  // every brand-new account.
   useEffect(() => {
     if (currentUser === undefined) return
     let cancelled = false
     void (async () => {
       await runIdentityMigration(currentUser.id, tripRepository, membershipRepository)
-      await seedSampleData({
-        tripRepository, membershipRepository, itineraryRepository,
-        expenseRepository, suggestionRepository, chatRepository,
-      })
       await pull()
       await push()
       if (!cancelled) setStartedUp(true)

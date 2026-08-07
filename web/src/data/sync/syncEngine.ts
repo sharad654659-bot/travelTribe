@@ -71,15 +71,19 @@ export async function push(database: TravelTribeDB = db()): Promise<void> {
   isDraining = true
   try {
     const outbox = new MutationOutbox(database)
-    for (;;) {
-      const [mutation] = await outbox.pending(1)
-      if (mutation === undefined) break
+    // Snapshot everything pending, then push each independently: a mutation the server
+    // rejects is left in the outbox (unacknowledged) and retried on the next drain, but
+    // it never blocks the ones behind it — the failure isolation this engine promises.
+    // Iterating a fixed snapshot (rather than re-reading the head) is what keeps a
+    // persistently-failing head mutation from spinning forever.
+    const pending = await outbox.pending(Number.MAX_SAFE_INTEGER)
+    for (const mutation of pending) {
       try {
         const { error } = await supabase.from(TABLE_NAMES[mutation.entityKind]).upsert(wireRow(mutation))
         if (error !== null) throw error
         await outbox.acknowledge([mutation.id])
       } catch {
-        break
+        continue
       }
     }
   } finally {
@@ -140,94 +144,59 @@ async function pullOne(kind: EntityKind, database: TravelTribeDB): Promise<void>
       .order('updated_at', { ascending: true })
     if (error !== null) throw error
     const rows = (data ?? []) as RemoteRow[]
+    // Advance the cursor only across rows that actually applied. Stopping at the first
+    // failure (rather than skipping past it) means a row that failed for a transient
+    // reason is re-fetched on the next pull instead of being silently lost — the cursor
+    // never moves beyond a row this device hasn't successfully merged.
+    let lastApplied: string | undefined
     for (const row of rows) {
       try {
         await applyRemote(kind, row, database)
+        lastApplied = row.updated_at
       } catch {
-        // Best-effort per row — one malformed row shouldn't block the rest of the batch.
+        break
       }
     }
-    const last = rows[rows.length - 1]
-    if (last !== undefined) setCursor(kind, last.updated_at)
+    if (lastApplied !== undefined) setCursor(kind, lastApplied)
   } catch {
     // Best-effort per entity kind — one table failing to pull (e.g. a transient network
     // error) shouldn't block the others.
   }
 }
 
-async function applyRemote(kind: EntityKind, row: RemoteRow, database: TravelTribeDB): Promise<void> {
-  switch (kind) {
-    case 'trip': {
-      const remote = decodeTrip(row.payload)
-      const existing = await database.trips.get(row.id)
-      const merged = existing === undefined ? remote : mergeTrip(fromStoredTrip(existing), remote)
-      await database.trips.put(toStoredTrip(merged))
-      return
-    }
-    case 'membership': {
-      const remote = decodeMembership(row.payload)
-      const existing = await database.memberships.get(row.id)
-      const merged = existing === undefined ? remote : mergeMembership(fromStoredMembership(existing), remote)
-      await database.memberships.put(toStoredMembership(merged))
-      return
-    }
-    case 'traveler': {
-      const remote = decodeTraveler(row.payload)
-      const existing = await database.travelers.get(row.id)
-      const merged = existing === undefined ? remote : mergeTraveler(fromStoredTraveler(existing), remote)
-      await database.travelers.put(toStoredTraveler(merged))
-      return
-    }
-    case 'itineraryItem': {
-      const remote = decodeItineraryItem(row.payload)
-      const existing = await database.itineraryItems.get(row.id)
-      const merged = existing === undefined ? remote : mergeItineraryItem(fromStoredItineraryItem(existing), remote)
-      await database.itineraryItems.put(toStoredItineraryItem(merged))
-      return
-    }
-    case 'suggestion': {
-      const remote = decodeSuggestion(row.payload)
-      const existing = await database.suggestions.get(row.id)
-      const merged = existing === undefined ? remote : mergeSuggestion(fromStoredSuggestion(existing), remote)
-      await database.suggestions.put(toStoredSuggestion(merged))
-      return
-    }
-    case 'vote': {
-      const remote = decodeVote(row.payload)
-      const tripId = row.trip_id ?? ''
-      const existing = await database.votes.get(row.id)
-      const merged = existing === undefined ? remote : mergeVote(fromStoredVote(existing), remote)
-      await database.votes.put(toStoredVote(merged, tripId))
-      return
-    }
-    case 'comment': {
-      const remote = decodeComment(row.payload)
-      const tripId = row.trip_id ?? ''
-      const existing = await database.comments.get(row.id)
-      const merged = existing === undefined ? remote : mergeComment(fromStoredComment(existing), remote)
-      await database.comments.put(toStoredComment(merged, tripId))
-      return
-    }
-    case 'expense': {
-      const remote = decodeExpense(row.payload)
-      const existing = await database.expenses.get(row.id)
-      const merged = existing === undefined ? remote : mergeExpense(fromStoredExpense(existing), remote)
-      await database.expenses.put(toStoredExpense(merged))
-      return
-    }
-    case 'settlement': {
-      const remote = decodeSettlement(row.payload)
-      const existing = await database.settlements.get(row.id)
-      const merged = existing === undefined ? remote : mergeSettlement(fromStoredSettlement(existing), remote)
-      await database.settlements.put(toStoredSettlement(merged))
-      return
-    }
-    case 'chatMessage': {
-      const remote = decodeChatMessage(row.payload)
-      const existing = await database.chatMessages.get(row.id)
-      const merged = existing === undefined ? remote : mergeChatMessage(fromStoredChatMessage(existing), remote)
-      await database.chatMessages.put(toStoredChatMessage(merged))
-      return
-    }
+type ApplyFn = (row: RemoteRow, database: TravelTribeDB) => Promise<void>
+
+/** Builds the decode → get → merge-or-remote → put pipeline shared by every entity kind.
+ * `toStored` always receives the row's `trip_id` (as `''` when absent); kinds that don't
+ * need it simply ignore the argument. */
+function applier<Stored, Domain>(
+  table: (db: TravelTribeDB) => { get(id: string): Promise<Stored | undefined>; put(s: Stored): Promise<unknown> },
+  decode: (payload: unknown) => Domain,
+  fromStored: (s: Stored) => Domain,
+  merge: (existing: Domain, remote: Domain) => Domain,
+  toStored: (d: Domain, tripId: string) => Stored,
+): ApplyFn {
+  return async (row, database) => {
+    const remote = decode(row.payload)
+    const existing = await table(database).get(row.id)
+    const merged = existing === undefined ? remote : merge(fromStored(existing), remote)
+    await table(database).put(toStored(merged, row.trip_id ?? ''))
   }
+}
+
+const APPLIERS: Record<EntityKind, ApplyFn> = {
+  trip: applier((d) => d.trips, decodeTrip, fromStoredTrip, mergeTrip, (m) => toStoredTrip(m)),
+  membership: applier((d) => d.memberships, decodeMembership, fromStoredMembership, mergeMembership, (m) => toStoredMembership(m)),
+  traveler: applier((d) => d.travelers, decodeTraveler, fromStoredTraveler, mergeTraveler, (m) => toStoredTraveler(m)),
+  itineraryItem: applier((d) => d.itineraryItems, decodeItineraryItem, fromStoredItineraryItem, mergeItineraryItem, (m) => toStoredItineraryItem(m)),
+  suggestion: applier((d) => d.suggestions, decodeSuggestion, fromStoredSuggestion, mergeSuggestion, (m) => toStoredSuggestion(m)),
+  vote: applier((d) => d.votes, decodeVote, fromStoredVote, mergeVote, (m, tripId) => toStoredVote(m, tripId)),
+  comment: applier((d) => d.comments, decodeComment, fromStoredComment, mergeComment, (m, tripId) => toStoredComment(m, tripId)),
+  expense: applier((d) => d.expenses, decodeExpense, fromStoredExpense, mergeExpense, (m) => toStoredExpense(m)),
+  settlement: applier((d) => d.settlements, decodeSettlement, fromStoredSettlement, mergeSettlement, (m) => toStoredSettlement(m)),
+  chatMessage: applier((d) => d.chatMessages, decodeChatMessage, fromStoredChatMessage, mergeChatMessage, (m) => toStoredChatMessage(m)),
+}
+
+async function applyRemote(kind: EntityKind, row: RemoteRow, database: TravelTribeDB): Promise<void> {
+  await APPLIERS[kind](row, database)
 }
