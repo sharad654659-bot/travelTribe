@@ -191,7 +191,13 @@ public final class ItineraryModel {
             errorMessage = "Give this plan a title."
             return
         }
-        let orderKey = orderKeyForTime(draft.startsAt, excluding: draft.id)
+        // Place against the repository's authoritative list, not the local `items` cache:
+        // the observation stream overwrites that cache with snapshots that can arrive a
+        // step stale (a buffered initial `[]` or an intermediate value delivered late),
+        // and computing an order key against a regressed cache drops a neighbour and
+        // appends the new item at the end instead of slotting it in by time.
+        let existing = (try? await repo.items(tripID: tripID)) ?? items
+        let orderKey = orderKeyForTime(draft.startsAt, excluding: draft.id, among: existing)
         let item = draft.makeItem(orderKey: orderKey, author: author, now: clock.now)
         do {
             try await repo.upsert(item)
@@ -220,8 +226,8 @@ public final class ItineraryModel {
     /// A fractional order key that inserts an item at `startsAt` in the timeline, so the
     /// agenda stays time-ordered. Order keys stay monotonic with time because every insert
     /// and edit routes through here.
-    private func orderKeyForTime(_ startsAt: Date, excluding: ItineraryItemID) -> LexoRank {
-        let sorted = items
+    private func orderKeyForTime(_ startsAt: Date, excluding: ItineraryItemID, among source: [ItineraryItem]) -> LexoRank {
+        let sorted = source
             .filter { $0.id != excluding && !$0.metadata.isDeleted }
             .sorted { $0.startsAt < $1.startsAt }
         var lower: LexoRank?
@@ -246,10 +252,9 @@ public final class ItineraryModel {
     }
 
     /// Merges a single item into the local cache right after a successful write, so the
-    /// next `orderKeyForTime` call sees it immediately. Without this, a rapid sequence of
-    /// saves can compute order keys against a stale cache — the repository's observation
-    /// stream echoes each write back asynchronously and can lag a step behind, so the
-    /// second save in a burst wouldn't yet see the first.
+    /// agenda reflects it immediately rather than waiting for the observation stream to
+    /// echo the write back (which lags a step). Order-key placement no longer relies on
+    /// this — `save` reads the repository's authoritative list directly for that.
     private func applyLocally(_ item: ItineraryItem) {
         if let index = items.firstIndex(where: { $0.id == item.id }) {
             items[index] = item

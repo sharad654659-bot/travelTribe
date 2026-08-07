@@ -55,7 +55,13 @@ export function useItineraryModel(tripID: TripID) {
       setErrorMessage('Give this plan a title.')
       return false
     }
-    const orderKey = orderKeyForTime(draft.startsAt, items ?? [], draft.id)
+    // Place against the repository's authoritative list, not the `items` live-query
+    // snapshot: that snapshot lags a step during a rapid burst of saves (React state
+    // doesn't update between two save() calls in the same tick), and placing against a
+    // stale list drops a neighbour and appends the new item at the end instead of
+    // slotting it in by time. Mirrors the native ItineraryModel fix.
+    const existing = await itineraryRepository.items(tripID)
+    const orderKey = orderKeyForTime(draft.startsAt, existing, draft.id)
     const item = makeItineraryItem(draft, orderKey, author, new Date())
     try {
       await itineraryRepository.upsert(item)
